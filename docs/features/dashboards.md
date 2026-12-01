@@ -2,7 +2,7 @@
 
 A dashboard brings database views together on one page. Here, a team adds its **Task list** grid to a dashboard so it can review the same release checklist in its meeting notes.
 
-[Watch the 38-second walkthrough with narration and captions (MP4)](assets/dashboards/dashboard-walkthrough.mp4)
+[Download the 38-second walkthrough with narration and captions (MP4)](assets/dashboards/dashboard-walkthrough.mp4?raw=true)
 
 ## Create a dashboard in a database
 
