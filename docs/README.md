@@ -55,6 +55,7 @@ or [role and permission mapping](SCIM_OPERATIONS.md#understand-roles-and-permiss
 | Turn on AI Meeting transcription | [AI Meeting configuration](AI_MEETING_CONFIG.md) |
 | Configure search | [Search configuration](SEARCH_CONFIG.md) |
 | Connect Google Drive or Google Calendar | [Connections](CONNECTION.md) |
+| Create a dashboard or link one in a Web document | [Dashboards in documents](features/dashboards.md) |
 | Connect Claude, ChatGPT, Cursor, and other AI apps | [AI apps (MCP)](docker-compose.md#ai-apps-mcp) |
 | Find the server API specification | [OpenAPI](OPENAPI.md) |
 
