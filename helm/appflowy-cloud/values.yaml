@@ -345,8 +345,8 @@ appflowy-cloud:
 
   image:
     repository: appflowyinc/appflowy_cloud
-    tag: "0.22.2"
-    digest: sha256:06a2eeb329a2275ef8763f47cf025e525fc478cd35a4433bceabad9cd5037ba8
+    tag: "0.22.3"
+    digest: sha256:ceea264d75aefcac7de9c8f8a1cb8bf7352860b980a7e6f71fdcd1ecedf02330
     pullPolicy: IfNotPresent
 
   service:
@@ -445,8 +445,8 @@ appflowy-worker:
 
   image:
     repository: appflowyinc/appflowy_worker
-    tag: "0.22.2"
-    digest: sha256:1d130de3abc225afa68275c494223952d911097736418d76011293df0593db40
+    tag: "0.22.3"
+    digest: sha256:f871a4b79cd0fdefe41fe3031a5a1b0ab8eab9ede2799c816de759cfcfefb786
     pullPolicy: IfNotPresent
 
   service:
@@ -492,8 +492,8 @@ appflowy-search:
   replicaCount: 1
   image:
     repository: appflowyinc/appflowy_search
-    tag: "0.22.2"
-    digest: sha256:ac3fe90070c6213f404a9879211aa4f65df8d07f609ab9a4da99f1d975b09322
+    tag: "0.22.3"
+    digest: sha256:89849625ff27a4a59e9c6908992c537fa2feada4f68945cab6ca49bba2358ae1
     pullPolicy: IfNotPresent
   service:
     type: ClusterIP
@@ -616,8 +616,8 @@ appflowy-ai:
 
   image:
     repository: appflowyinc/appflowy_ai
-    tag: "0.22.2"
-    digest: sha256:ef8cb3c95f72d8acd0ec7f6d45d671b15757889da6258c4b99e3a467c6deb62c
+    tag: "0.22.3"
+    digest: sha256:d28f9cbaf12f0ae43192bc1c9bbf2d3adeed16deaeb2e08efdd095270a5d4ebd
     pullPolicy: IfNotPresent
 
   service:
@@ -682,8 +682,8 @@ appflowy-mcp:
 
   image:
     repository: appflowyinc/appflowy_mcp
-    tag: "0.22.2"
-    digest: sha256:672d437b2c14c32cfb8f68be3c50c24e9103dcece2671ca212f1d4a62df93c59
+    tag: "0.22.3"
+    digest: sha256:bf3c17ad1a4b486e2e9f25e80cd31ceb326099ef4e2c6be296478a866ddd199f
     pullPolicy: IfNotPresent
 
   service:
