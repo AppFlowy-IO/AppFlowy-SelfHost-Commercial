@@ -158,6 +158,14 @@ The new connection appears in the **SCIM Connections** table with its default ro
 
 The administrator account and the workspace owner cannot be provisioned through SCIM. Do not include them in the IdP's assignment.
 
+### Can each Okta tenant have its own SCIM connection to the same workspace?
+
+No. Each AppFlowy workspace can have only one SCIM connection to manage its users and groups.
+People from several Okta tenants can still sign in to that workspace using OIDC or SAML. [Okta sign-in options](AUTHENTICATION.md#can-one-self-hosted-appflowy-instance-use-three-okta-tenants-at-the-same-time)
+
+If each tenant needs to add and remove its own users through SCIM, give each tenant a separate
+workspace on the same AppFlowy instance.
+
 ## Step 3: Configure the identity provider
 
 Enter these values in the IdP's automatic provisioning settings.
