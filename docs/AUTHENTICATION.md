@@ -48,6 +48,8 @@ All three can be active together using OIDC, SAML, or a mix of both.
 If the same email address appears in two tenants, OIDC can link the verified identities to one
 AppFlowy account. SAML keeps a separate account per provider. [Account-linking behavior](#notes-that-apply-to-every-method)
 
+For adding and removing users, see [SCIM provisioning with multiple Okta tenants](SCIM.md#can-each-okta-tenant-have-its-own-scim-connection-to-the-same-workspace).
+
 ### Example identity provider: Authentik
 
 The guides use [Authentik](https://goauthentik.io/) as the worked example because it offers OIDC, SAML, and SCIM from one self-hosted product. For SAML, create a **SAML Provider** whose **ACS URL** is `https://your-domain/gotrue/sso/saml/acs` and whose **Audience** is `https://your-domain/gotrue/sso/saml/metadata`, assign it to an application, and register the provider's metadata URL in the console under **Authentication → SAML SSO**.
