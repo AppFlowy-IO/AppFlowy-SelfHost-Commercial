@@ -86,7 +86,45 @@ Commercial self-hosting helps fund the continued development, maintenance, and s
 
 ## Release Notes
 
-### 🚀 v0.22.1 (Latest)
+### 🚀 v0.22.4 (Latest)
+
+#### New Features
+
+- **Background PDF exports** — With `Prefer: respond-async`, API callers could queue a large document or database PDF export on an available Worker, check its status, cancel it or download the result. Small exports still returned the file directly.
+- **Request diagnostics** — With the updated Docker log collector and log access enabled, administrators could use a failed request’s `X-Request-Id` to find matching service logs and share a failure summary. [Server log setup](docs/docker-compose.md#server-logs)
+
+#### Improvements
+
+- **Database row pages** — The Worker automatically reconnected older row pages to their databases when it could verify the relationship, even in workspaces nobody opened. Workspace exports preserved those links, and imports recovered them from older archives where possible.
+- **Indexing and database sync** — Available Workers prepared documents for search and wrote changed database rows to object storage, reducing the work Cloud did while serving requests. Database rows could appear in keyword search while their relationships were still being indexed.
+- **Search AI Overview** — With Search and licensed AI enabled, the server tested whether a lower reasoning effort could produce faster answers with accurate citations. Administrators could inspect the results and roll back a trial.
+- **Legacy bulk uploads** — To limit memory use, the server capped collaboration uploads at 16,384 objects per batch, 50 MiB decoded per object and 256 MiB per batch both before and after decompression.
+
+#### Bug Fixes
+
+- Preserved navigation to nested databases in Notion row pages. Completed Notion and Confluence imports appeared in the sidebar even when folder sync was behind.
+- Restored the Sites list for workspace Members and Owners and limited it to published pages they could read. Database lists also respected current view permissions and paged through large workspaces more efficiently.
+- Fixed missing keyword updates when workspaces shared a view ID and prevented an older file parser from overwriting newer search content.
+- Recovered queued moves to Trash after a gap in sidebar sync and preserved the sync checkpoint when retrying snapshot uploads to S3.
+
+#### Security
+
+- Realtime connections required active workspace membership and closed when a user was removed. Users received live document edits and cursor positions only on pages they could read. Creating a linked view required permission to edit its database and add a child at the destination.
+- AI Meeting restricted new transcripts to the workspace that submitted them.
+- The server delivered uploaded HTML and SVG files as sandboxed attachments and kept inline previews for common images, audio, video and PDFs.
+- Updated GoTrue and Backup runtime dependencies with security fixes.
+
+#### ⚠️ Action Required
+
+- **Service upgrade order** — If Backup is enabled, upgrade it before or alongside Cloud, using the image for your PostgreSQL major version. Let Cloud apply its migrations, then start an updated Worker to publish folder changes before upgraded Cloud or MCP instances accept writes. On rollback, keep an updated Worker until it processes pending Trash changes, PDF jobs and row indexing retries. [Backup image selection](docs/BACKUP.md#choose-the-backup-image)
+- **Import timeout** — The default lifetime for user imports dropped from 12 hours to one hour, including queue time. Starting a new import freed slots held by expired imports. For longer imports, set `APPFLOWY_WORKER_IMPORT_TASK_PROCESS_EXPIRE_HOURS` to the same whole-hour value on Cloud and Worker. Workspace copies chained to an export are exempt.
+- **AI Meeting** — Reopen notes with pending pre-upgrade transcriptions within 30 days of the database migration to retrieve their results. After that window, the server rejects transcript IDs without a workspace record.
+- **Proxies and caches** — Purge cached public uploads and template avatars at your CDN or reverse proxy so it serves the new download headers. For cross-origin PDF job requests, allow `Prefer` and expose `Location`, `Preference-Applied` and `Retry-After`.
+- **GoTrue connection URLs** — If `GOTRUE_DATABASE_URL` uses pgx v4 options, replace `statement_cache_mode=describe` or `prefer_simple_protocol=true` with `default_query_exec_mode=cache_describe`. Remove `statement_cache_mode=prepare`, `prefer_simple_protocol=false` and `min_read_buffer_size`. If you keep `statement_cache_capacity=0` without an explicit execution mode, add `default_query_exec_mode=describe_exec`.
+
+**Baseline:** [`ee6cf68a7eb8e3dffb04435828875daa0990d2c8`](https://github.com/AppFlowy-IO/AppFlowy-Cloud-Preminum/commit/ee6cf68a7eb8e3dffb04435828875daa0990d2c8)
+
+### 🚀 v0.22.1
 
 #### New Features
 
