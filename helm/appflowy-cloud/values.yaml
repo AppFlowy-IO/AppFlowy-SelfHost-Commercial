@@ -527,8 +527,8 @@ appflowy-web:
 
   image:
     repository: appflowyinc/appflowy_web
-    tag: "0.21.1"
-    digest: sha256:cafcab69ef024ad91d0630f198673bfe165fe48290968dc2f6dec6498c4fceba
+    tag: "0.21.4"
+    digest: sha256:90275d8f0c24705b74571147d1813e467c0a43a6b2435a1ac81165d9ec724abc
     pullPolicy: IfNotPresent
 
   service:
