@@ -214,8 +214,8 @@ gotrue:
 
   image:
     repository: appflowyinc/gotrue
-    tag: "0.22.2"
-    digest: sha256:e5939e8b2f2c304ec0c0406784906d764ccc74e293c7f3e7361b8a4767375aee
+    tag: "0.22.4"
+    digest: sha256:879b148dfe9e5f64201de1dd5d2177b1aed929795708696c526cba519109a8a0
     pullPolicy: IfNotPresent
 
   service:
@@ -317,8 +317,8 @@ appflowy-backup:
   enabled: false
   image:
     repository: appflowyinc/appflowy_backup
-    tag: "0.22.2"
-    digest: sha256:d2e4ae2b2d38df132ef5ebba3528ffb5aca7e3567ac263d9cd27743361774a85
+    tag: "0.22.4"
+    digest: sha256:d924a3e422b5d4320c03f87ab743d5fd7cdd7954e21bc0fa0c5c39dec0f3697b
     pullPolicy: IfNotPresent
   # Exact kubernetes.io/hostname shared with Search's local LMDB volume.
   nodeName: ""
@@ -345,8 +345,8 @@ appflowy-cloud:
 
   image:
     repository: appflowyinc/appflowy_cloud
-    tag: "0.22.3"
-    digest: sha256:ceea264d75aefcac7de9c8f8a1cb8bf7352860b980a7e6f71fdcd1ecedf02330
+    tag: "0.22.4"
+    digest: sha256:9962b8df37eb4e426f511b508d8eebab8066791fe828887104df5458172cf833
     pullPolicy: IfNotPresent
 
   service:
@@ -445,8 +445,8 @@ appflowy-worker:
 
   image:
     repository: appflowyinc/appflowy_worker
-    tag: "0.22.3"
-    digest: sha256:f871a4b79cd0fdefe41fe3031a5a1b0ab8eab9ede2799c816de759cfcfefb786
+    tag: "0.22.4"
+    digest: sha256:de2a5f8794d1b569cbd1befafbd0cf1ba761c901555dd9f35b1dec6998c6dc50
     pullPolicy: IfNotPresent
 
   service:
@@ -492,8 +492,8 @@ appflowy-search:
   replicaCount: 1
   image:
     repository: appflowyinc/appflowy_search
-    tag: "0.22.3"
-    digest: sha256:89849625ff27a4a59e9c6908992c537fa2feada4f68945cab6ca49bba2358ae1
+    tag: "0.22.4"
+    digest: sha256:65b27c4f05c22bcdddc35e30eba3dc4d2250f747d3644e2f21d0fada4f817939
     pullPolicy: IfNotPresent
   service:
     type: ClusterIP
@@ -616,8 +616,8 @@ appflowy-ai:
 
   image:
     repository: appflowyinc/appflowy_ai
-    tag: "0.22.3"
-    digest: sha256:d28f9cbaf12f0ae43192bc1c9bbf2d3adeed16deaeb2e08efdd095270a5d4ebd
+    tag: "0.22.4"
+    digest: sha256:788b335c1bca9cc30640787eb195aa82f2e22a72da9806dbe3c92b3c4e85a73d
     pullPolicy: IfNotPresent
 
   service:
@@ -682,8 +682,8 @@ appflowy-mcp:
 
   image:
     repository: appflowyinc/appflowy_mcp
-    tag: "0.22.3"
-    digest: sha256:bf3c17ad1a4b486e2e9f25e80cd31ceb326099ef4e2c6be296478a866ddd199f
+    tag: "0.22.4"
+    digest: sha256:2e086c2a3cd656d4cb9b24be9132f3b4e8f237e784f34b36bad778f84d42c227
     pullPolicy: IfNotPresent
 
   service:
