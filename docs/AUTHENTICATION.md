@@ -31,6 +31,23 @@ Entra ID and explains when a separate connector is needed. For Entra as the SCIM
 provider, use the [Entra automatic-sync walkthrough](ENTRA_SCIM_AUTO_SYNC.md),
 including group moves, workspace-role mappings, and space-permission checks.
 
+### Can one self-hosted AppFlowy instance use three Okta tenants at the same time?
+
+Yes. On the Seed plan or higher, register one sign-in provider per Okta tenant.
+All three can be active together using OIDC, SAML, or a mix of both.
+
+- **OIDC.** Under **Authentication → OIDC / OAuth**, add each tenant with its own issuer URL,
+  client credentials, and unique identifier. Give each provider a name users will recognize.
+  Register the same callback URL, `https://<appflowy-host>/gotrue/callback`, in each Okta OIDC
+  application. Users choose their tenant by name, even if the tenants share an email domain. [OIDC setup](OIDC.md)
+- **SAML.** Register each tenant's SAML metadata under **Authentication → SAML SSO**. When users
+  start in AppFlowy, their email domain selects the tenant, and each domain can map to only
+  one provider. If tenants share a domain, users can launch AppFlowy from the app tile in their
+  own Okta dashboard. [Okta SAML setup](OKTA_SAML.md)
+
+If the same email address appears in two tenants, OIDC can link the verified identities to one
+AppFlowy account. SAML keeps a separate account per provider. [Account-linking behavior](#notes-that-apply-to-every-method)
+
 ### Example identity provider: Authentik
 
 The guides use [Authentik](https://goauthentik.io/) as the worked example because it offers OIDC, SAML, and SCIM from one self-hosted product. For SAML, create a **SAML Provider** whose **ACS URL** is `https://your-domain/gotrue/sso/saml/acs` and whose **Audience** is `https://your-domain/gotrue/sso/saml/metadata`, assign it to an application, and register the provider's metadata URL in the console under **Authentication → SAML SSO**.
