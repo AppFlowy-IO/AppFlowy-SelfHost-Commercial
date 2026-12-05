@@ -208,7 +208,7 @@ services:
     - AI_ENABLED=${AI_ENABLED:-true}
     - SIGNUP_WHITELIST_ENABLED=${SIGNUP_WHITELIST_ENABLED:-false}
     - GUEST_INVITES_REQUIRE_ADMIN_APPROVAL=${GUEST_INVITES_REQUIRE_ADMIN_APPROVAL:-false}
-    image: appflowyinc/appflowy_cloud:0.22.4@sha256:9962b8df37eb4e426f511b508d8eebab8066791fe828887104df5458172cf833
+    image: appflowyinc/appflowy_cloud:0.22.5@sha256:70f4272cab854376c106dc6eef9885e8bf3dee7cb4b3622cda05646daeab1da4
     healthcheck:
       test: curl --fail http://127.0.0.1:8000/api/health || exit 1
       interval: 5s
@@ -232,7 +232,7 @@ services:
         parallelism: 1
         order: stop-first
   ai:
-    image: appflowyinc/appflowy_ai:0.22.4@sha256:788b335c1bca9cc30640787eb195aa82f2e22a72da9806dbe3c92b3c4e85a73d
+    image: appflowyinc/appflowy_ai:0.22.5@sha256:c36a515425ed3d2cab78c58ca90e995584c7aff5342c13960e11437e2e5c2145
     environment:
     - APPFLOWY_S3_BUCKET=${APPFLOWY_S3_BUCKET}
     - AI_REDIS_URL=${APPFLOWY_REDIS_URI}
@@ -268,7 +268,7 @@ services:
         parallelism: 1
         order: stop-first
   appflowy_worker:
-    image: appflowyinc/appflowy_worker:0.22.4@sha256:de2a5f8794d1b569cbd1befafbd0cf1ba761c901555dd9f35b1dec6998c6dc50
+    image: appflowyinc/appflowy_worker:0.22.5@sha256:617c9e88091f014db3dbb72bf54b6054e0763c36d607433cc58ed7794ec81d74
     environment:
     - APPFLOWY_S3_BUCKET=${APPFLOWY_S3_BUCKET}
     - APPFLOWY_WORKER_REDIS_URL=${APPFLOWY_WORKER_REDIS_URL:-redis://redis:6379}
@@ -296,7 +296,7 @@ services:
         parallelism: 1
         order: stop-first
   appflowy_search:
-    image: appflowyinc/appflowy_search:0.22.4@sha256:65b27c4f05c22bcdddc35e30eba3dc4d2250f747d3644e2f21d0fada4f817939
+    image: appflowyinc/appflowy_search:0.22.5@sha256:f9eadc0ebbc37e3744c222bf7c91d41afe1dbcb3aa1bcaa8b1c1ce6149688d99
     environment:
     - APPFLOWY_S3_BUCKET=${APPFLOWY_S3_BUCKET}
     - APPFLOWY_SEARCH_REDIS_URL=${APPFLOWY_REDIS_URI}
@@ -355,7 +355,7 @@ services:
       mcp_proxy:
         aliases:
         - mcp-ingress
-    image: appflowyinc/appflowy_mcp:${APPFLOWY_MCP_VERSION:-0.22.4@sha256:2e086c2a3cd656d4cb9b24be9132f3b4e8f237e784f34b36bad778f84d42c227}
+    image: appflowyinc/appflowy_mcp:${APPFLOWY_MCP_VERSION:-0.22.5@sha256:ac130e11a4e00f8e577d6a9c9bc4e65b554a278408ec22374840d6a90044e06b}
     environment:
     - APPFLOWY_S3_BUCKET=${APPFLOWY_S3_BUCKET}
     - APPFLOWY_REDIS_URI=${APPFLOWY_REDIS_URI}
