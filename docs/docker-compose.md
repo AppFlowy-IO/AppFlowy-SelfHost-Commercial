@@ -31,6 +31,8 @@ docker compose up -d
 
 With the default localhost settings, open [AppFlowy Web](http://localhost) or the [Admin console](http://localhost/console). The template creates the admin account `admin@example.com` with password `password`.
 
+The Admin console uses `APPFLOWY_BASE_URL` in the browser. Its server connects to Cloud at `http://appflowy_cloud:8000` for login verification. If Cloud runs at a different internal address, set `ADMIN_FRONTEND_APPFLOWY_CLOUD_URL` in the deployment environment. The `admin_frontend:0.21.1` image uses the public URL for both requests and requires an image upgrade to use this setting.
+
 If upgrading an installation previously started from `docker/`, move its existing `.env` to the repository root and retain its Compose project name. For the old default, add `COMPOSE_PROJECT_NAME=docker` to `.env`; if you used a custom project name, keep that value. This reuses the existing named data volumes and the default network. Containers whose definition changed are recreated in place: `nginx` and `appflowy_cloud` leave the old `cloud_proxy` network, and `minio`, `appflowy_cloud`, and `appflowy_worker` move to new image references. Unchanged service definitions are reused. The old `<project>_cloud_proxy` network is left behind and can be removed with `docker network rm` after the upgrade.
 
 ## Redis

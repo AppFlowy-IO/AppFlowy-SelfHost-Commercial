@@ -43,7 +43,7 @@ spec:
             # Next.js start script binds to HOSTNAME; override so port-forward works.
             - name: HOSTNAME
               value: "0.0.0.0"
-            # Next.js admin frontend uses APPFLOWY_* envs; Rust admin frontend uses ADMIN_FRONTEND_*.
+            # The console uses the public URL in the browser and ADMIN_FRONTEND_APPFLOWY_CLOUD_URL on the server.
             - name: APPFLOWY_GOTRUE_BASE_URL
               value: {{ include "appflowy.gotrue.internalUrl" . | quote }}
             - name: APPFLOWY_BASE_URL

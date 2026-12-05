@@ -227,7 +227,8 @@ services:
     image: appflowyinc/admin_frontend:0.21.1@sha256:6034c59d5f261625abe68ca3cebf2a7ea9fe158d283848389c721f92c40d5351
     environment:
       - APPFLOWY_GOTRUE_BASE_URL=${APPFLOWY_GOTRUE_BASE_URL:-http://gotrue:9999}
-      - APPFLOWY_BASE_URL=${APPFLOWY_BASE_URL:-http://appflowy_cloud:8000}
+      - APPFLOWY_BASE_URL=${APPFLOWY_BASE_URL:-http://localhost}
+      - ADMIN_FRONTEND_APPFLOWY_CLOUD_URL=${ADMIN_FRONTEND_APPFLOWY_CLOUD_URL:-http://appflowy_cloud:8000}
 
     depends_on:
       gotrue:
