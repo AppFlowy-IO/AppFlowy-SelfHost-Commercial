@@ -86,7 +86,34 @@ Commercial self-hosting helps fund the continued development, maintenance, and s
 
 ## Release Notes
 
-### 🚀 v0.22.4 (Latest)
+### 🚀 v0.22.5 (Latest)
+
+
+#### Improvements
+
+- **Presentation generation** — The server retired mind maps as slide outlines. New and regenerated slides used the selected documents, even when started from a saved mind map. Existing map-based decks opened and exported with their saved slides.
+- **Search queue memory** — Search removed indexing tasks from Redis once all required readers finished them. Bulk recovery paused when its queue reached 128 MiB by default and resumed as space became available. Optional Prometheus alerts reported high queue memory or expired work.
+- **Search without an embedding model** — The server skipped embedding jobs and retries when no usable default model was configured. Keyword indexing, PDF text extraction and backlink updates continued. Setting a tested default embedding model in Admin enabled embeddings for subsequent edits.
+
+#### Bug Fixes
+
+- Fixed **Remove your own access** for members who inherited page access through a group or space. The page disappeared from their sidebar, and someone authorized to grant Full Access could share it with them again.
+- Fixed database row-page recovery stalling when Redis counted keyword indexing tasks that had already left the queue.
+- Recovered stuck Trash restores when the same user had queued a later restore or move to Trash for that page. While sidebar recovery blocked page or database creation, the API told callers to wait at least 60 seconds before retrying.
+- Fixed tables, charts and images covering text in imported PowerPoint templates, and duplicate slide numbers in previews and exports. When a slide needed a standard layout to fit its content, the renderer kept the template text in speaker notes.
+
+#### Security
+
+- Updated the SQLite library used for Backup’s local indexes to include a write-ahead logging fix.
+
+#### ⚠️ Action Required
+
+- **Rolling upgrades** — Apply Cloud’s two PostgreSQL sharing migrations. Upgrade Search and Worker before updated Cloud or MCP instances send indexing work. If Backup is enabled, upgrade it alongside Cloud using the image for your PostgreSQL major version. [Backup image selection](docs/BACKUP.md#choose-the-backup-image)
+- **Page access during rollout** — If a page you removed yourself from is still visible, repeat **Remove your own access** after all Cloud replicas have been upgraded.
+
+**Baseline:** [`315d46a3226ddc1fe2ef2fc4fd4dd6f46059f0ac`](https://github.com/AppFlowy-IO/AppFlowy-Cloud-Preminum/commit/315d46a3226ddc1fe2ef2fc4fd4dd6f46059f0ac)
+
+### 🚀 v0.22.4
 
 #### New Features
 
