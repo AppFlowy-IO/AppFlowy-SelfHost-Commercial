@@ -106,11 +106,6 @@ Commercial self-hosting helps fund the continued development, maintenance, and s
 
 - Updated the SQLite library used for Backup’s local indexes to include a write-ahead logging fix.
 
-#### ⚠️ Action Required
-
-- **Rolling upgrades** — Apply Cloud’s two PostgreSQL sharing migrations. Upgrade Search and Worker before updated Cloud or MCP instances send indexing work. If Backup is enabled, upgrade it alongside Cloud using the image for your PostgreSQL major version. [Backup image selection](docs/BACKUP.md#choose-the-backup-image)
-- **Page access during rollout** — If a page you removed yourself from is still visible, repeat **Remove your own access** after all Cloud replicas have been upgraded.
-
 **Baseline:** [`315d46a3226ddc1fe2ef2fc4fd4dd6f46059f0ac`](https://github.com/AppFlowy-IO/AppFlowy-Cloud-Preminum/commit/315d46a3226ddc1fe2ef2fc4fd4dd6f46059f0ac)
 
 ### 🚀 v0.22.4
