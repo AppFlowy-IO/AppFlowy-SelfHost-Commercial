@@ -221,7 +221,7 @@ services:
         parallelism: 1
         order: stop-first
   admin_frontend:
-    image: appflowyinc/admin_frontend:0.21.1@sha256:6034c59d5f261625abe68ca3cebf2a7ea9fe158d283848389c721f92c40d5351
+    image: appflowyinc/admin_frontend:0.22.0@sha256:d1b73dd53fc20c15315e809849bcf905179080129715198750a694c6e1c86421
     environment:
     - APPFLOWY_GOTRUE_BASE_URL=${APPFLOWY_GOTRUE_BASE_URL:-http://gotrue:9999}
     - APPFLOWY_BASE_URL=${APPFLOWY_BASE_URL:-http://localhost}
