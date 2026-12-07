@@ -61,6 +61,8 @@ global:
     port: 9000
     bucket: "appflowy"
     region: "us-east-1"
+    # Cloud, Worker, Search and MCP create the bucket at startup if it is missing.
+    # Set false when the access key may not create buckets (no s3:CreateBucket).
     createBucket: true
     accessKey: "minioadmin"
     secretKey: "minioadmin"  # Should be set via --set or existingSecret
