@@ -504,7 +504,7 @@ services:
 
   appflowy_web:
     restart: on-failure
-    image: appflowyinc/appflowy_web:0.22.4@sha256:184885a1a47d4a6ac063ee356da395442eb52aef026e38e283ddf81eb6c97b20
+    image: appflowyinc/appflowy_web:0.22.5@sha256:ddd32a7103e1bd8711136628f6ac70ed69306d5cd2d8d8e3c3e7d81fc0327830
     depends_on:
       appflowy_cloud:
         condition: service_healthy
