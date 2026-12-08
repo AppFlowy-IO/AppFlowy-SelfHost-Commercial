@@ -24,6 +24,10 @@ services:
   minio:
     restart: on-failure
     image: appflowyinc/minio:RELEASE.2025-09-07T16-13-09Z
+    # Runs only when both S3 keys are set: the value is then 01 (one replica), otherwise 0. With
+    # both keys empty, AppFlowy uses an AWS IAM role, and MinIO would start with its default login.
+    deploy:
+      replicas: 0${APPFLOWY_S3_ACCESS_KEY:+${APPFLOWY_S3_SECRET_KEY:+1}}
     environment:
       - MINIO_BROWSER_REDIRECT_URL=${APPFLOWY_BASE_URL?:err}/minio
       - MINIO_ROOT_USER=${APPFLOWY_S3_ACCESS_KEY:-minioadmin}
