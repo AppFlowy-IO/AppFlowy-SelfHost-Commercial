@@ -4,7 +4,7 @@
 
 AppFlowy Self-Hosted implements SCIM 2.0 so that your identity provider (IdP) can create, update, and deactivate users, and synchronize groups, in an AppFlowy workspace. Microsoft Entra ID, Okta, Authentik, and any other SCIM 2.0 client that authenticates with a bearer token are supported.
 
-SCIM provisions accounts; it does not sign users in. Pair it with [OIDC / OAuth](OIDC.md) or [LDAP](LDAP.md) so that provisioned users can authenticate. [SAML](OKTA_SAML.md) can also be paired, subject to the account-matching behaviour described in [Sign-in for provisioned users](#sign-in-for-provisioned-users).
+SCIM provisions accounts; it does not sign users in. Pair it with [OIDC / OAuth](OIDC.md), [LDAP](LDAP.md), or [SAML](OKTA_SAML.md). SAML needs an explicit trusted connection to reuse a SCIM account; see [Sign-in for provisioned users](#sign-in-for-provisioned-users).
 
 For a step-by-step example with screenshots and videos, follow
 [Automatic group sync from Authentik](AUTHENTIK_AUTO_SYNC.md). It demonstrates group creation,
@@ -271,7 +271,7 @@ provisioning. See [Microsoft's compatibility guidance](https://learn.microsoft.c
 SCIM does not authenticate. A provisioned user signs in with the same email address through a configured method:
 
 - **OIDC / OAuth** and **LDAP** resolve the account by email, so the user lands in the SCIM workspace with the provisioned role and no additional seat is consumed.
-- **SAML** keeps a separate account per SAML provider and does not link to an existing account by email. Before pairing SCIM with SAML, sign in one provisioned test user through SAML and confirm that **Users** in the Admin console lists a single account for that email. If two accounts appear, use OIDC or LDAP for sign-in instead.
+- **SAML** can use the original SCIM account through opt-in [SCIM–SAML account linking](SCIM_SAML_ACCOUNT_LINKING.md). An administrator selects the trusted provider on the SCIM connection; the first eligible sign-in matches within that connection, then saves the provider and subject against the original account. This feature is unreleased and requires coordinated Cloud, GoTrue, and Admin Frontend upgrades. Older images and unlinked providers retain separate-provider accounts. Do not rely on the same email alone to join them or delete a provisioned account to fix a duplicate.
 - **Continue with email** is always offered on the sign-in page as well, and provisioned accounts can use it.
 
 ## Supported SCIM 2.0 surface
@@ -295,6 +295,7 @@ Use the **Actions** menu on the **SCIM Connections** table.
 
 - **Disable / Enable** pauses or resumes incoming provisioning. While disabled, the IdP receives `401`; disabling alone does not revoke existing users' access. Reconciliation of previously accepted changes continues. Disable a connection only before the IdP holds the token or during planned maintenance, because Entra and Okta record the `401` responses as credential failures.
 - **Edit connection** changes the label, default role, group mappings, or managed-user policies. Role changes are applied to existing users automatically. Enabling workspace name sync queues existing users; disabling it retains their current name overrides and stops future directory writes.
+- **SAML identity linking** (unreleased) connects the directory to a trusted SAML provider and offers a preview before repairing an eligible empty duplicate. It preserves the canonical account and grants no new permissions. See [setup and upgrade requirements](SCIM_SAML_ACCOUNT_LINKING.md).
 - **Rotate token** issues a new token and shows it once. The old token stops working immediately, so update the IdP straight away. In Authentik, update the existing provider's token rather than recreating the provider; a recreated provider forgets its remote IDs and attempts to create duplicates.
 - **Delete connection** succeeds only after the IdP has deleted every SCIM user and group for the connection and the background role reconciliation for it has finished. Deactivating users is not sufficient. A successful deletion permanently revokes the token.
 
@@ -414,7 +415,7 @@ Expect `204 No Content`. A `GET` of the same ID now returns `404`, and the filte
 
 ### 8. Confirm sign-in
 
-Provision the test identity again through the IdP, then sign in at `https://your-domain/` with the same email through your OIDC, SAML, or LDAP method. The user lands in the SCIM workspace with the expected role, and **Users** in the Admin console shows exactly one account for that email. Two accounts mean that the sign-in method did not link to the provisioned account; see [Sign-in for provisioned users](#sign-in-for-provisioned-users).
+Provision the test identity again through the IdP, then sign in at `https://your-domain/` through your configured method. For SAML, first configure the [trusted SCIM–SAML link](SCIM_SAML_ACCOUNT_LINKING.md). Confirm the original account ID, expected workspace role, and access to existing pages and databases. Sign-in must not create another user or consume another seat. If an older SAML attempt created an empty duplicate, use the linking guide's repair preview instead of deleting the provisioned account.
 
 ### 9. Ongoing checks
 

@@ -28,7 +28,8 @@ keeps workspace users and groups synchronized; sign-in is configured separately.
 | Task | Guide |
 | --- | --- |
 | Configure OIDC / OAuth sign-in | [OIDC](OIDC.md) |
-| Configure SAML sign-in | [SAML with Okta](OKTA_SAML.md) |
+| Configure SAML sign-in | [Microsoft Entra ID](Entra_ID_SAML.md) · [Okta](OKTA_SAML.md) |
+| Use SAML with SCIM accounts and repair an empty duplicate | [SCIM–SAML account linking (unreleased)](SCIM_SAML_ACCOUNT_LINKING.md) |
 | Sign in against Windows AD or another LDAP directory | [LDAP](LDAP.md) |
 | Let a backend read and edit rows as its Entra-signed-in users | [Delegated row access](DELEGATED_ACCESS.md) |
 | Set up the SCIM endpoint, token, and attribute mappings | [SCIM setup and API reference](SCIM.md) |
