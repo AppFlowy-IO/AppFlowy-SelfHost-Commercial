@@ -2,9 +2,10 @@
 
 [Documentation](README.md)
 
-AppFlowy keeps files, page and database content, imports, and exports in one S3 bucket. Cloud,
-Worker, Search, MCP, AI, and Backup all use that bucket with the same credentials. The default
-`.env` uses the bundled MinIO, so a new installation works without changes.
+AppFlowy keeps uploaded files, imports, exports, and part of the page and database content in one
+S3 bucket; the rest is in PostgreSQL. Cloud, Worker, Search, MCP, AI, and Backup all use that
+bucket with the same credentials. The default `.env` uses the bundled MinIO, so a new installation
+works without changes.
 
 Set the values below in `.env` (copied from [deploy.env](../deploy.env)), then run
 `docker compose up -d` to apply them.
@@ -18,10 +19,11 @@ Set the values below in `.env` (copied from [deploy.env](../deploy.env)), then r
 | `APPFLOWY_S3_MINIO_URL` | `http://minio:9000` | The storage address when `APPFLOWY_S3_USE_MINIO=true`. Not used with AWS S3. |
 | `APPFLOWY_S3_BUCKET` | `appflowy` | The bucket. At startup, AppFlowy creates it if it doesn't exist and the credentials may create buckets. |
 | `APPFLOWY_S3_REGION` | `us-east-1` | The signing region. For AWS S3, the bucket's region. |
-| `APPFLOWY_S3_PRESIGNED_URL_ENDPOINT` | `<APPFLOWY_BASE_URL>/minio-api` | The public address browsers and apps use to upload and download files directly. It replaces `APPFLOWY_S3_MINIO_URL` in the links AppFlowy signs. Required when `APPFLOWY_S3_USE_MINIO=true`; nginx publishes the bundled MinIO at `/minio-api`. Clear it for AWS S3. |
+| `APPFLOWY_S3_PRESIGNED_URL_ENDPOINT` | `<APPFLOWY_BASE_URL>/minio-api` | The public address that browsers and apps use to reach the storage directly, for example for imports and file uploads in public forms. It replaces `APPFLOWY_S3_MINIO_URL` in the links AppFlowy signs. Required when `APPFLOWY_S3_USE_MINIO=true`: Cloud doesn't start without it, and it must use HTTPS. nginx publishes the bundled MinIO at `/minio-api`. Leave it empty for AWS S3. |
 
 With [Backup](BACKUP.md), archives go to a second, private bucket with the same credentials:
-`<APPFLOWY_S3_BUCKET>-backups` unless `APPFLOWY_BACKUP_BUCKET` names another.
+`<APPFLOWY_S3_BUCKET>-backups` unless `APPFLOWY_BACKUP_BUCKET` names another. After a restore,
+AppFlowy uses a new bucket named `af-restore-<id>` instead of `APPFLOWY_S3_BUCKET`.
 
 ## Choose a setup
 
@@ -41,6 +43,10 @@ AWS_ACCESS_KEY=your-access-key-id
 AWS_SECRET=your-secret-access-key
 ```
 
+Also add the [CORS rule](#browser-uploads-cors) to the bucket, so that AppFlowy Web can upload
+files to it. The bundled MinIO keeps running with these keys as its login, but AppFlowy doesn't
+use it.
+
 ### AWS S3 with an IAM role
 
 AppFlowy can use the IAM role of the EC2 instance it runs on instead of keys. The role's
@@ -48,21 +54,22 @@ temporary credentials are renewed automatically.
 
 1. Attach an IAM role with the [permissions](#permissions) below to the instance.
 2. Let the containers reach the role's credentials. Docker's network adds one hop between a
-   container and the instance metadata service, so raise its hop limit to 2. Amazon Linux 2023
-   already uses 2; many other images use 1.
+   container and the instance metadata service, so raise its hop limit to 2. Instances from
+   Amazon Linux 2023 images usually have 2 already; the EC2 default is 1.
 
    ```bash
    aws ec2 modify-instance-metadata-options --instance-id <instance-id> --http-put-response-hop-limit 2
    ```
 
-3. In `.env`, use the [AWS S3 settings](#aws-s3-with-access-keys) above, but leave both keys empty:
+3. Add the [CORS rule](#browser-uploads-cors) to the bucket.
+4. In `.env`, use the [AWS S3 settings](#aws-s3-with-access-keys) above, but leave both keys empty:
 
    ```dotenv
    AWS_ACCESS_KEY=
    AWS_SECRET=
    ```
 
-4. Run `docker compose up -d`. The bundled MinIO runs only when both keys are set, so it stops.
+5. Run `docker compose up -d`. The bundled MinIO runs only when both keys are set, so it stops.
    Its `minio_data` volume is kept.
 
 How the services choose their credentials:
@@ -72,7 +79,17 @@ How the services choose their credentials:
   role on EC2.
 - **Only one key set:** they stop at startup.
 
-On Docker Swarm, see the MinIO note in [the Swarm README](../docker-swarm/README.md).
+On Docker Swarm, MinIO keeps running, because `docker stack` can't evaluate the rule that stops
+it. Save this file as `minio-off.yml`, and add `-c minio-off.yml` as the last file of every
+`docker stack deploy`:
+
+```yaml
+version: '3.8'
+services:
+  minio:
+    deploy:
+      replicas: 0
+```
 
 ### Another S3-compatible service
 
@@ -89,9 +106,40 @@ AWS_ACCESS_KEY=your-access-key
 AWS_SECRET=your-secret-key
 ```
 
-`APPFLOWY_S3_PRESIGNED_URL_ENDPOINT` is the address browsers use to reach the service, usually the
-same as `APPFLOWY_S3_MINIO_URL`. AppFlowy sends path-style requests
-(`https://storage.example.com/your-bucket/...`).
+`APPFLOWY_S3_PRESIGNED_URL_ENDPOINT` is the HTTPS address browsers use to reach the service,
+usually the same as `APPFLOWY_S3_MINIO_URL`. AppFlowy sends path-style requests
+(`https://storage.example.com/your-bucket/...`). If the service doesn't accept requests from other
+sites by default, add a [CORS rule](#browser-uploads-cors). The bundled MinIO keeps running with
+these keys as its login, but AppFlowy doesn't use it.
+
+## Browser uploads (CORS)
+
+AppFlowy Web sends some files straight to the storage, for example imports and file uploads in
+public forms. When the storage is on another site than AppFlowy, as AWS S3 is, the bucket must
+allow these requests from your AppFlowy address (`APPFLOWY_WEB_URL`). Otherwise these uploads
+fail in the browser, while the desktop apps still work. The bundled MinIO needs nothing: nginx
+serves it on AppFlowy's own address, and MinIO accepts every site by default.
+
+For AWS S3, save this as `cors.json` with your AppFlowy address, then apply it to the bucket:
+
+```json
+{
+  "CORSRules": [
+    {
+      "AllowedOrigins": ["https://appflowy.example.com"],
+      "AllowedMethods": ["GET", "PUT"],
+      "AllowedHeaders": ["*"],
+      "ExposeHeaders": ["ETag"]
+    }
+  ]
+}
+```
+
+```bash
+aws s3api put-bucket-cors --bucket your-bucket --cors-configuration file://cors.json
+```
+
+Other services have their own way to set CORS rules.
 
 ## Permissions
 
@@ -131,6 +179,11 @@ The key or role needs these permissions on the bucket. Replace `appflowy` with y
   and `kms:Decrypt` on that key.
 - **Backup:** its bucket needs its own permissions. See
   [Backup storage](docker-compose.md#storage-and-retention).
+- **Restores:** a restore copies the files into a new bucket named `af-restore-<id>` and moves
+  AppFlowy to it. To allow restores, add `arn:aws:s3:::af-restore-*` to the first statement and
+  `arn:aws:s3:::af-restore-*/*` to the second, and allow `s3:CreateBucket` on
+  `arn:aws:s3:::af-restore-*`. After a restore, add the [CORS rule](#browser-uploads-cors) to the
+  new bucket.
 
 ## Troubleshooting
 
@@ -138,8 +191,11 @@ The key or role needs these permissions on the bucket. Replace `appflowy` with y
 | --- | --- |
 | With an IAM role, Cloud, Worker, or MCP stops at startup with a credentials error. | The containers can't reach the role's credentials. Check that the instance has a role and that the hop limit is 2. |
 | `InvalidAccessKeyId`, `SignatureDoesNotMatch`, or `AccessDenied` in the logs. | The key or secret is wrong, or the key or role lacks a permission above. |
-| A service stops at startup because it can't find or create the bucket. | The bucket name or region is wrong, the credentials lack `s3:ListBucket`, or the bucket doesn't exist and the credentials can't create it. |
-| Uploads work, but browsers can't download files. | `APPFLOWY_S3_PRESIGNED_URL_ENDPOINT` isn't a public address of the storage. |
+| `PermanentRedirect` or `AuthorizationHeaderMalformed` in the logs. | `APPFLOWY_S3_REGION` isn't the bucket's region. |
+| Cloud, Worker, or MCP stops at startup because it can't build its S3 client. | The bucket doesn't exist and the credentials can't create it, the bucket name is wrong, or the credentials lack `s3:ListBucket`. |
+| Cloud doesn't start, and its error names `APPFLOWY_S3_PRESIGNED_URL_ENDPOINT`. | With `APPFLOWY_S3_USE_MINIO=true`, it must be set to an `https://` address. |
+| Imports or file uploads in public forms fail in AppFlowy Web, but work in the desktop app. | The bucket has no [CORS rule](#browser-uploads-cors) for your AppFlowy address. |
+| Imports or file uploads in public forms fail everywhere, while other files upload. | `APPFLOWY_S3_PRESIGNED_URL_ENDPOINT` isn't an address that browsers and apps can reach. |
 
 The Helm chart has its own storage settings (`global.s3.*`). See its
 [README](../helm/appflowy-cloud/README.md).
