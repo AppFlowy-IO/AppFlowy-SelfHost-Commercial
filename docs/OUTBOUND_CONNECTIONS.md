@@ -53,7 +53,7 @@ Without a license or an earlier enrollment, Cloud makes no license checks or usa
 | --- | --- | --- |
 | PostgreSQL | `postgres:5432` (TCP) | At startup and during normal use, to read and save data and listen for changes. |
 | Redis | `redis:6379` (TCP) | At startup and during normal use, for caches, queues and live collaboration. |
-| MinIO | `http://minio:9000` | At every start, Cloud reads the bucket’s settings. With `APPFLOWY_S3_CREATE_BUCKET=true`, the default, it also creates the bucket if it is missing and doesn’t start while MinIO is unreachable; with `false` it starts anyway, with public Form file uploads off. Cloud stores files, snapshots and installation state there. |
+| MinIO | `http://minio:9000` | At every start, Cloud checks the bucket, creates it if it is missing, and reads its settings; it doesn’t start while MinIO is unreachable. Cloud stores files, snapshots and installation state there. |
 | GoTrue | `http://gotrue:9999` | One check at startup, then sign-in and account administration. |
 | Search | `http://appflowy_search:4002` | A health check right after startup and every 10 seconds, even when nobody searches, and search and indexing requests. An empty `APPFLOWY_SEARCH_SERVICE_URL` turns the checks off. |
 | AI service | `http://ai:5001` | AI requests, a check when someone creates a Chat page, presentations and license changes. Cloud never polls it. |
