@@ -86,7 +86,56 @@ Commercial self-hosting helps fund the continued development, maintenance, and s
 
 ## Release Notes
 
-### 🚀 v0.22.5 (Latest)
+### 🚀 v0.22.7 (Latest)
+
+#### New Features
+
+- **Incremental recovery backups** — Online backups reused unchanged database segments and files. Each new recovery point could be restored from its own manifest and the shared repository, even after earlier points expired.
+- **Backup encryption** — Administrators could encrypt recovery data before it left the host by setting `APPFLOWY_BACKUP_ENCRYPTION_KEY` on the Backup service. Portable export ZIPs still needed separate protection.
+- **AI models by task** — Administrators could assign models to writing, row summaries, presentations and search summaries. Auto used a general-purpose model when no assigned model was eligible. Scanned PDFs and presentation images used the dedicated vision model first. The model configuration API could test a chat model with a sample image for the `visual_input` fallback.
+- **S3 access with AWS roles** — Server services could use an EC2, ECS or EKS role when both `APPFLOWY_S3_ACCESS_KEY` and `APPFLOWY_S3_SECRET_KEY` were empty. Signed upload links expired no later than the credentials used to issue them.
+- **Redis over TLS** — Cloud, Worker, Search, AI and MCP could connect to Redis with `rediss://`. Services trusted system certificates by default and accepted a custom CA bundle through `SSL_CERT_FILE`.
+
+#### Improvements
+
+- **Backup monitoring** — Backup retried temporary failures after 5, 30 and 120 minutes. Server Health and Prometheus reported overdue or failing backups and the time of the last completed recovery point.
+- **Saved AI mind maps** — The API returned the versions of the pages, database rows and attachments used to generate a map. Clients could check whether those sources had changed even after someone restyled the map.
+
+#### Bug Fixes
+
+- Fixed out-of-order collaboration edits getting stuck after the missing edit arrived. Page history previews and restores also stopped including text typed after the selected version.
+- Fixed duplicate pages in sidebar navigation and shared outlines, and missing database row covers when an uploaded or linked image lacked an upload type.
+- Fixed SAML provider creation and listing when GoTrue omitted an optional attribute default, including for Microsoft Entra ID. Refreshing the provider list after upgrading Cloud showed configurations that GoTrue had already saved.
+
+#### ⚠️ Action Required
+
+- **S3 startup** — The server retired `APPFLOWY_S3_CREATE_BUCKET`. It checks the bucket at startup and tries to create it if storage cannot confirm it exists. For an existing AWS bucket, allow `s3:ListBucket` on that bucket. If you run the bundled MinIO, make sure Compose passes its existing root credentials separately before clearing the application keys.
+- **Presentation model aliases** — If aliases for the same model use different execution settings, let their queued jobs finish before upgrading AI. Enable `AI_PRESENTATION_EXACT_MODEL_PINS=true` only after upgrading every AI replica. Drain jobs that use this setting before rolling back.
+
+**Baseline:** [`af9799c264052ab9cbdf6956f24f0cf6004638bc`](https://github.com/AppFlowy-IO/AppFlowy-Cloud-Preminum/commit/af9799c264052ab9cbdf6956f24f0cf6004638bc)
+
+### 🚀 v0.22.6
+
+#### Improvements
+
+- **Database sync** — Clients could page through available rows while the Worker retried unreadable ones. Retries preserved the client’s place when the data stayed the same. Later syncs picked up repaired rows and row pages.
+- **Search indexing** — Embedding jobs stopped retrying snapshots for deleted workspaces. Search suppressed repeated warnings when the same database revision blocked a keyword rebuild. A new metric showed how long the oldest blocked workspace rebuild had been waiting.
+
+#### Bug Fixes
+
+- Fixed database row edits getting stuck while the server checked write access. A successful retry also acknowledged the earlier edits it contained.
+- Fixed sidebar recovery stalling after nested pages were added in a batch or an older server acknowledged a move to Trash. Recovery preserved newer edits to parent pages, original Trash timestamps and later restores.
+- Reduced repeated checks for Person assignment notifications when a database’s field definitions were unavailable. The Worker retried the database with increasing delays before checking individual rows again.
+
+#### ⚠️ Action Required
+
+- **Database rebuilds** — Before enabling database generation on a v0.22.6 Worker, drain older Cloud and Worker processes that can replace database blob manifests through full rebuilds, restores or resets. During rollback, run those operations on v0.22.6 and keep a compatible Worker running for delayed retries.
+- **Sidebar writes** — Start the v0.22.6 Worker’s Folder publisher before upgraded Cloud instances accept sidebar writes. Keep a compatible publisher running until queued page batches finish.
+- **Backup** — The bundled v0.22.5 Backup image can report a repaired database as incomplete when its manifest retains row recovery metadata. It can also reject redacted exports of workspaces with corrected Trash timestamps. If you rely on these operations, choose a Backup image that supports v0.22.6 recovery metadata and your PostgreSQL version. [Backup image selection](docs/BACKUP.md#choose-the-backup-image)
+
+**Baseline:** [`5d97a5d907526c870d858fde7bcd66ff0f78f89a`](https://github.com/AppFlowy-IO/AppFlowy-Cloud-Preminum/commit/5d97a5d907526c870d858fde7bcd66ff0f78f89a)
+
+### 🚀 v0.22.5
 
 
 #### Improvements
