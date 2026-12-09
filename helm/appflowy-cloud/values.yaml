@@ -316,8 +316,8 @@ appflowy-backup:
   enabled: false
   image:
     repository: appflowyinc/appflowy_backup
-    tag: "0.22.5"
-    digest: sha256:2837fb94a0178e17b61e857b28c68763f81b921fc1c2952d7561f610f175d78d
+    tag: "0.22.8"
+    digest: sha256:3eb25c06ff44057cccfd9bcc76a9b1bc490dd1ea3ec413389b5d094319e0d638
     pullPolicy: IfNotPresent
   # Exact kubernetes.io/hostname shared with Search's local LMDB volume.
   nodeName: ""
@@ -344,8 +344,8 @@ appflowy-cloud:
 
   image:
     repository: appflowyinc/appflowy_cloud
-    tag: "0.22.6"
-    digest: sha256:43736df98cbe9cfb8c354e7f7310c08356abae78f888f12cfa7cf32b95462a3d
+    tag: "0.22.8"
+    digest: sha256:9bd75a417fb48e35befc4b7c5bb55cb0ac5986c68f7536aa8a0681bdec233ab8
     pullPolicy: IfNotPresent
 
   service:
@@ -444,8 +444,8 @@ appflowy-worker:
 
   image:
     repository: appflowyinc/appflowy_worker
-    tag: "0.22.6"
-    digest: sha256:6c94ce47f39c555c49479de6caf168d97186045abc7cc48427953c14ccfb1857
+    tag: "0.22.8"
+    digest: sha256:85dedf66da8f8d73db14a5df1f943e49e94426a087360ae102bddf1204f42dcb
     pullPolicy: IfNotPresent
 
   service:
@@ -491,8 +491,8 @@ appflowy-search:
   replicaCount: 1
   image:
     repository: appflowyinc/appflowy_search
-    tag: "0.22.6"
-    digest: sha256:9d3bf88a34953b0cf670f440a21e56776c07a77e8f0c2713fc568796dac8aaa8
+    tag: "0.22.8"
+    digest: sha256:f74e75317bfdfd822e5aaa8ef12322807ff1d0a43745c8cbe9105a1478b33990
     pullPolicy: IfNotPresent
   service:
     type: ClusterIP
@@ -615,8 +615,8 @@ appflowy-ai:
 
   image:
     repository: appflowyinc/appflowy_ai
-    tag: "0.22.6"
-    digest: sha256:30a72d2bd08ec1c0e8af9323428f40fca90fe3a040904742aa716e8169620448
+    tag: "0.22.8"
+    digest: sha256:4d8156b22af0d6ce3040878b30a3feee11280d1f6268fd90276860a8c6859b01
     pullPolicy: IfNotPresent
 
   service:
@@ -681,8 +681,8 @@ appflowy-mcp:
 
   image:
     repository: appflowyinc/appflowy_mcp
-    tag: "0.22.6"
-    digest: sha256:0701626c5fcbcc769cf3f4908bd2e7147ab08bb7444f1a3a572a89f5ea77c1a0
+    tag: "0.22.8"
+    digest: sha256:724074198b25314b562725d68189d8ca01686efe37e198056bf8715dcde497dd
     pullPolicy: IfNotPresent
 
   service:
