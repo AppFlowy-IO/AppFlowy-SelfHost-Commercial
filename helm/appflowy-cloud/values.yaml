@@ -61,7 +61,6 @@ global:
     port: 9000
     bucket: "appflowy"
     region: "us-east-1"
-    createBucket: true
     accessKey: "minioadmin"
     secretKey: "minioadmin"  # Should be set via --set or existingSecret
     existingSecret: ""
