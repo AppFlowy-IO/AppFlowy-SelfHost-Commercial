@@ -28,9 +28,10 @@ A license belongs to your billing account. It sets:
 
 ### How do I activate a license?
 
-1. Open the Admin console and go to **Upgrade Plan** (`https://your-host/upgrade-plan`).
-2. Click **Sign in to Billing**. AppFlowy sends a verification code to your administrator email.
-   Use a real address: the example `admin@example.com` is refused.
+1. Open the Admin console and go to **Upgrade Plan** (`https://your-host/console/upgrade-plan`).
+2. Click **Sign in to Billing**, then **Get OTP Code**. Enter the code sent to your administrator
+   email and click **Confirm**. The default `admin@example.com` cannot receive codes: change the
+   email in **Account Settings** first.
 3. Get the license in one of these ways:
    - **Buy a plan.** Click **Upgrade** and pay on the Stripe page that opens. When you return,
      the license is installed for you.
@@ -41,7 +42,7 @@ A license belongs to your billing account. It sets:
      it is applied without a click.
 4. Check that the plan card shows **Installed**.
 
-There is nothing to paste or upload.
+You never paste or upload the license itself.
 
 ### What happens during activation?
 
@@ -73,10 +74,13 @@ Yes. Replacing the machine, recreating the containers, upgrading the images, or 
 availability zone keeps the license. The new host must use the same storage bucket, the same
 database and the same `.env` file as before.
 
+This applies to licenses activated on release 0.20.5 or later. If yours was activated on an older
+release, [contact AppFlowy](https://appflowy.com/contact) before you replace the machine.
+
 ### Does the license survive a restore?
 
-Yes. A [restore](BACKUP.md#restore-the-server) keeps the license of the server it runs on. After a
-restore, open **Upgrade Plan**. If the plan card does not show **Installed**, click
+Yes. You do not need a new license after a [restore](BACKUP.md#restore-the-server). When the
+restore has finished, open **Upgrade Plan**. If the plan card does not show **Installed**, click
 **Apply License**.
 
 ### I run several Cloud replicas. Is that several installations?
@@ -92,14 +96,15 @@ installations. If activation is refused because the license is already in use el
 ### What if I have to change the server address, the bucket or the JWT secret?
 
 [Contact AppFlowy](https://appflowy.com/contact) before you change `APPFLOWY_BASE_URL`, move to a
-different storage bucket, or change `GOTRUE_JWT_SECRET`. After such a change, the server can count
-as a new installation and run with the Community limits until the license is activated again.
+different storage bucket, or change `GOTRUE_JWT_SECRET`. Such a change can disconnect the server
+from its license: it may fall back to the Community limits, and activating the license again may
+fail.
 
 ## Checks and renewal
 
 ### Does the server check the license after activation?
 
-Yes. The server checks its license with AppFlowy regularly, about once a day. See
+Yes. The server checks its license with AppFlowy regularly, on a schedule that AppFlowy sets. See
 [Outbound connections](OUTBOUND_CONNECTIONS.md#when-does-cloud-contact-appflowy-about-a-license).
 
 ### What if my server cannot reach AppFlowy for a while?
