@@ -95,14 +95,15 @@ many installations as it allows.
 
 ### 5. Can I activate a license without internet access?
 
-Not yet. We are working on activation for servers without internet access.
+Not yet. We are working on support for servers with no outbound connection.
 
 For now, to activate, your server (the `appflowy_cloud` container) must reach
 `beta.appflowy.cloud` over HTTPS (port 443). Your browser only talks to your own server, except
 for the Stripe page when you buy a plan.
 
-[Outbound connections](OUTBOUND_CONNECTIONS.md#when-does-cloud-contact-appflowy-about-a-license)
-lists when the server contacts AppFlowy about a license and what it sends.
+[Outbound connections](OUTBOUND_CONNECTIONS.md) lists every connection the server makes to other
+hosts and how to keep it off. It also explains
+[when the server contacts AppFlowy about a license](OUTBOUND_CONNECTIONS.md#when-does-cloud-contact-appflowy-about-a-license).
 
 ## Moving and restoring a licensed server
 
