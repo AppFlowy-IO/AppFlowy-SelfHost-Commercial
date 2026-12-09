@@ -79,7 +79,7 @@ services:
       timeout: 5s
       retries: 12
       start_period: 40s
-    image: appflowyinc/gotrue:${GOTRUE_VERSION:-0.22.4@sha256:879b148dfe9e5f64201de1dd5d2177b1aed929795708696c526cba519109a8a0}
+    image: appflowyinc/gotrue:${GOTRUE_VERSION:-0.22.7@sha256:0143d1f1a113ca16c3338e934ef5d0b0ee9f6f951593730756a358d39c1e38e4}
     environment:
       # There are a lot of options to configure GoTrue. You can reference the example config:
       # https://github.com/supabase/auth/blob/master/example.env
@@ -215,7 +215,7 @@ services:
       # No collector dependency or startup probe when server logs are disabled.
       - APPFLOWY_SERVER_LOGS_URL=${APPFLOWY_SERVER_LOGS_PROFILE:+http://appflowy_log_collector:8088}
       - APPFLOWY_SERVER_LOGS_TOKEN=${APPFLOWY_SERVER_LOGS_PROFILE:+${APPFLOWY_SERVER_LOGS_TOKEN:-}}
-    image: appflowyinc/appflowy_cloud:0.22.6@sha256:43736df98cbe9cfb8c354e7f7310c08356abae78f888f12cfa7cf32b95462a3d
+    image: appflowyinc/appflowy_cloud:0.22.7@sha256:6fb8cd8caaf3a166471a664a48dee1c88958a61fd68d7055f375521e708fb08d
     healthcheck:
       test: "curl --fail http://127.0.0.1:8000/api/health || exit 1"
       interval: 5s
@@ -247,7 +247,7 @@ services:
         required: false
         format: raw
     restart: on-failure
-    image: appflowyinc/appflowy_ai:0.22.6@sha256:30a72d2bd08ec1c0e8af9323428f40fca90fe3a040904742aa716e8169620448
+    image: appflowyinc/appflowy_ai:0.22.7@sha256:89a20e65f84b01f51c07a116a37bd95e30513079125858c5179d85aebc7b8794
     environment:
       - AI_SERVER_PORT=${AI_SERVER_PORT}
       - OPENAI_API_KEY=${AI_OPENAI_API_KEY}
@@ -284,7 +284,7 @@ services:
         required: false
         format: raw
     restart: on-failure
-    image: appflowyinc/appflowy_worker:0.22.6@sha256:6c94ce47f39c555c49479de6caf168d97186045abc7cc48427953c14ccfb1857
+    image: appflowyinc/appflowy_worker:0.22.7@sha256:f54c1c528c9c7941afd1e486457b5f08aecf6e36d6de09669aa921a9066a4fc8
     environment:
       - RUST_LOG=${RUST_LOG:-info}
       - APPFLOWY_ENVIRONMENT=production
@@ -317,7 +317,7 @@ services:
         required: false
         format: raw
     restart: on-failure
-    image: appflowyinc/appflowy_search:0.22.6@sha256:9d3bf88a34953b0cf670f440a21e56776c07a77e8f0c2713fc568796dac8aaa8
+    image: appflowyinc/appflowy_search:0.22.7@sha256:4e55cbd6645d7cf0d9a6b9556e9aaf73fcac036c63b7f597ac38f88a9a5e5810
     environment:
       - RUST_LOG=${RUST_LOG:-info}
       - APPFLOWY_SEARCH_HOST=${APPFLOWY_SEARCH_HOST:-[::]}
@@ -381,7 +381,7 @@ services:
       default: {}
       mcp_proxy:
         aliases: [mcp-ingress]
-    image: appflowyinc/appflowy_mcp:${APPFLOWY_MCP_VERSION:-0.22.6@sha256:0701626c5fcbcc769cf3f4908bd2e7147ab08bb7444f1a3a572a89f5ea77c1a0}
+    image: appflowyinc/appflowy_mcp:${APPFLOWY_MCP_VERSION:-0.22.7@sha256:314b1e4c6705bae395a4c8d510b859cb51ac4b1e5a0e0fb51d2bf832e769fd75}
     environment:
       - RUST_LOG=${RUST_LOG:-info}
       - APPFLOWY_APPLICATION_HOST=[::]
@@ -465,14 +465,14 @@ services:
         required: false
         format: raw
     profiles: [backup]
-    image: appflowyinc/appflowy_backup:0.22.5@sha256:2837fb94a0178e17b61e857b28c68763f81b921fc1c2952d7561f610f175d78d
+    image: appflowyinc/appflowy_backup:0.22.7@sha256:f5f51e6d220a40bd7e1233c6807b71dd8a6f5dcd9323d6dcdfe6ebf53a437de7
     restart: unless-stopped
 
   # The only Docker socket added for server-log viewing belongs to this isolated reader.
   # A read-only bind does not itself restrict Docker's API; the reader exposes only scoped logs.
   appflowy_log_collector:
     profiles: [server-logs]
-    image: ${APPFLOWY_SERVER_LOGS_IMAGE:-appflowyinc/appflowy_log_collector:0.22.6@sha256:f06bd9d4ca992efb19472652c078c71f903749c06335695fd1187bbeb5224b47}
+    image: ${APPFLOWY_SERVER_LOGS_IMAGE:-appflowyinc/appflowy_log_collector:0.22.7@sha256:0767396db989c0a58aa71a6b4906c19f8d23599ecbae7d7508ab97a584269aa9}
     restart: unless-stopped
     user: "0:0"
     read_only: true
