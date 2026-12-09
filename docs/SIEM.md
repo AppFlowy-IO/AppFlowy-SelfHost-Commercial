@@ -35,9 +35,9 @@ Create one token for each collector. You can then replace or remove one without 
 
 ## 2. Save the token
 
-The token is shown once. Select **Copy token** and store it in your collector's secret store before you close the dialog. Admin cannot show it again.
+The token is shown once, and it starts hidden. Select the copy icon beside it (**Copy token**) and store the token in your collector's secret store before you close the dialog. To read it on screen, select the eye icon (**Show token**). Admin cannot show it again.
 
-![Save your integration token dialog with the Copy token, Test connection, and Copy command buttons](assets/siem/03-save-token.png)
+![Save your integration token dialog with the hidden token, its copy icon, and the Test connection and Test in terminal buttons](assets/siem/03-save-token.png)
 
 A token works for 90 days. [Rotate it](#rotate-or-revoke-a-token) before then.
 
@@ -45,19 +45,33 @@ A token works for 90 days. [Rotate it](#rotate-or-revoke-a-token) before then.
 
 You can check the token before you configure anything else, in two ways.
 
-**Test connection** sends two requests from your browser with the token. The first asks for one event. The second continues from the checkpoint the first one returned. For each request you see the HTTP status and the type, time, and ID of the event that came back, or **No events returned.** when there is nothing new.
+**Test connection** sends two requests from your browser with the token. The first asks for one event, starting at the oldest one the server still keeps. The second continues from the checkpoint the first one returned. For each request you see the HTTP status and the type, time, and ID of the event that came back, or **No events returned.** when there is nothing new. The line above the results says whether more events are waiting.
 
 ![Connection test showing HTTP 200 and one event for the first poll and for the resumed poll](assets/siem/04-test-connection.png)
 
-**Copy command** copies a ready-to-run `curl` command that contains your server address and the token. Paste it into a terminal on the machine where the collector will run. This also proves that machine can reach the server:
+**Test in terminal** copies a ready-to-run `curl` command that contains your server address and the token. Paste it into a terminal on the machine where the collector will run. This also proves that machine can reach the server:
 
 ```bash
+: 'Next page: add &cursor=<next_cursor from the response> to the URL. Repeat while has_more is true.'
 curl -sS 'https://your-domain/api/audit-logs/feed?limit=1' -H 'Authorization: Bearer <token>'
 ```
 
-A working token answers with JSON like the [example below](#what-the-server-returns). The command is written for macOS, Linux, WSL, and Git Bash shells. It contains the secret, so do not paste it into chat tools or tickets.
+The first line is a note on how to ask for the next page; the shell does nothing with it. A working token answers with JSON like the [example below](#what-the-server-returns). The command is written for macOS, Linux, WSL, and Git Bash shells. It contains the secret, so do not paste it into chat tools or tickets.
 
-To test a saved token later, select **Test connection** at the top of Developer settings and paste the token.
+### Test a saved token
+
+Admin does not keep a token after you close its dialog. To test one later, select **Test connection** at the top of Developer settings and choose the token under **Token to test**.
+
+![Test audit feed connection dialog with a token chosen from the list and HTTP 200 for both polls](assets/siem/06-test-saved-token.png)
+
+**Test connection** has the server read the feed for that token, in the same two requests. It checks the token's access, and it tells you when the token has expired or its workspace was deleted. It cannot check the secret your collector holds.
+
+**Test in terminal** checks that secret. The copied command reads it from the `SIEM_TOKEN` variable, so set the variable to the token before you run the command:
+
+```bash
+: 'Next page: add &cursor=<next_cursor from the response> to the URL. Repeat while has_more is true.'
+curl -sS 'https://your-domain/api/audit-logs/feed?limit=1' -H "Authorization: Bearer $SIEM_TOKEN"
+```
 
 ## 4. Point your collector at the feed
 
@@ -155,8 +169,9 @@ Creating and rotating need audit logging turned on and a Team or Enterprise lice
 | --- | --- |
 | **Developer settings** is missing from the sidebar | It appears on self-hosted servers only. Upgrade `admin-frontend` and `appflowy-cloud`, and sign in as a system administrator. |
 | **Create token** and **Rotate** are disabled | Audit logging is off. [Enable it](AUDIT.md#step-1-enable-audit-logging), then return to this page. |
-| "Creating and rotating integration tokens requires a self-hosted Team or Enterprise license." | Check the commercial license. Existing tokens can still be revoked. |
+| "Creating and rotating integration tokens requires a Team or Enterprise license." | Check the commercial license. Existing tokens can still be revoked. |
 | The test or the collector gets `401` | Copy the whole token again. Check the expiry date in the list, and that the token's workspace still exists. |
+| The test of a saved token says "This server cannot test a token from the list yet." | `appflowy-cloud` is older than `admin-frontend`. Upgrade it, or use **Test in terminal**. |
 | The connection test says to configure an HTTPS server URL | The Admin console only sends tokens over HTTPS, except to `localhost`. Serve AppFlowy over HTTPS. |
 | The collector gets `200` with no events | Nothing new was recorded for this token's access. Check that auditing is on and that the action is [one that is recorded](AUDIT.md#what-is-recorded). |
 | The collector gets `410` | It was offline for longer than the retention period, or events were removed before it read them. Record the gap and start again without a cursor. |
