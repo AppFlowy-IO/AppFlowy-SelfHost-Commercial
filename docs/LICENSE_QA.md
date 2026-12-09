@@ -28,24 +28,22 @@ renewal, and seats.
 10. [Can I use one license on a second server, such as staging?](#10-can-i-use-one-license-on-a-second-server-such-as-staging)
 11. [What if I have to change the server address, the bucket or the JWT secret?](#11-what-if-i-have-to-change-the-server-address-the-bucket-or-the-jwt-secret)
 
-**Checks and renewal**
+**Renewal and expiry**
 
-12. [Does the server check the license after activation?](#12-does-the-server-check-the-license-after-activation)
-13. [What if my server cannot reach AppFlowy for a while?](#13-what-if-my-server-cannot-reach-appflowy-for-a-while)
-14. [What happens when the license expires?](#14-what-happens-when-the-license-expires)
-15. [How do I apply a renewal or a seat change right away?](#15-how-do-i-apply-a-renewal-or-a-seat-change-right-away)
+12. [What happens when the license expires?](#12-what-happens-when-the-license-expires)
+13. [How do I apply a renewal or a seat change right away?](#13-how-do-i-apply-a-renewal-or-a-seat-change-right-away)
 
 **Seats**
 
-16. [Who uses a seat?](#16-who-uses-a-seat)
-17. [What happens when all seats are taken?](#17-what-happens-when-all-seats-are-taken)
+14. [Who uses a seat?](#14-who-uses-a-seat)
+15. [What happens when all seats are taken?](#15-what-happens-when-all-seats-are-taken)
 
 **Troubleshooting**
 
-18. [Activation fails](#18-activation-fails)
-19. [Upgrade Plan shows "AppFlowy billing is currently unavailable"](#19-upgrade-plan-shows-appflowy-billing-is-currently-unavailable)
-20. [AI still asks for a license](#20-ai-still-asks-for-a-license)
-21. [Get help](#21-get-help)
+16. [Activation fails](#16-activation-fails)
+17. [Upgrade Plan shows "AppFlowy billing is currently unavailable"](#17-upgrade-plan-shows-appflowy-billing-is-currently-unavailable)
+18. [AI still asks for a license](#18-ai-still-asks-for-a-license)
+19. [Get help](#19-get-help)
 
 ## The basics
 
@@ -87,8 +85,8 @@ You never paste or upload the license itself.
 
 ### 4. What happens during activation?
 
-Your server checks the license and registers this installation with AppFlowy. Then the new limits
-apply.
+Your server registers this installation with AppFlowy, and the limits of your plan apply right
+away.
 
 Activation fails if your server cannot reach AppFlowy, or if the license is already in use on as
 many installations as it allows.
@@ -102,8 +100,7 @@ For now, to activate, your server (the `appflowy_cloud` container) must reach
 for the Stripe page when you buy a plan.
 
 [Outbound connections](OUTBOUND_CONNECTIONS.md) lists every connection the server makes to other
-hosts and how to keep it off. It also explains
-[when the server contacts AppFlowy about a license](OUTBOUND_CONNECTIONS.md#when-does-cloud-contact-appflowy-about-a-license).
+hosts and how to keep it off.
 
 ## Moving and restoring a licensed server
 
@@ -144,36 +141,25 @@ different storage bucket, or change `GOTRUE_JWT_SECRET`. Such a change can disco
 from its license: it may fall back to the Community limits, and activating the license again may
 fail.
 
-## Checks and renewal
+## Renewal and expiry
 
-### 12. Does the server check the license after activation?
-
-Yes. The server checks its license with AppFlowy regularly, on a schedule that AppFlowy sets. See
-[Outbound connections](OUTBOUND_CONNECTIONS.md#when-does-cloud-contact-appflowy-about-a-license).
-
-### 13. What if my server cannot reach AppFlowy for a while?
-
-A temporary loss of connection does not interrupt your server. It keeps its license and tries
-again later. It needs the connection again to pick up a renewal or a seat change.
-
-### 14. What happens when the license expires?
+### 12. What happens when the license expires?
 
 The server goes back to the Community limits: 1 member, 3 guests, and no paid features. Nothing is
 deleted. For sign-in and SCIM, see
 [what a license expiry turns off](AUTHENTICATION.md#notes-that-apply-to-every-method).
 
-After you renew, the limits of your plan come back by themselves the next time the server checks
-its license.
+After you renew, the limits of your plan come back automatically.
 
-### 15. How do I apply a renewal or a seat change right away?
+### 13. How do I apply a renewal or a seat change right away?
 
 Open **Upgrade Plan**. When AppFlowy Billing has a newer license for this server, a
-**License update available** notice appears. Click **Apply License**. If you do nothing, the
-server picks it up at its next check.
+**License update available** notice appears. Click **Apply License**. If you do nothing, it is
+applied automatically later.
 
 ## Seats
 
-### 16. Who uses a seat?
+### 14. Who uses a seat?
 
 - **Members:** every person who is an owner or a member of at least one workspace uses one seat.
   A person in several workspaces is counted once.
@@ -182,7 +168,7 @@ server picks it up at its next check.
 
 The **Users** page of the Admin console shows **User Seats**, with the seats taken and available.
 
-### 17. What happens when all seats are taken?
+### 15. What happens when all seats are taken?
 
 Adding a new person is refused with a seat limit or guest limit message. People who already have a
 seat can still create and join other workspaces. To add people, add seats or change your plan in
@@ -190,7 +176,7 @@ seat can still create and join other workspaces. To add people, add seats or cha
 
 ## Troubleshooting
 
-### 18. Activation fails
+### 16. Activation fails
 
 Check that the `appflowy_cloud` container can reach `beta.appflowy.cloud` on port 443, then try
 again. If it still fails, collect the license lines of the server log and send them to us:
@@ -199,18 +185,18 @@ again. If it still fails, collect the license lines of the server log and send t
 docker compose logs --since 30m --timestamps --no-color appflowy_cloud | grep 'bind_license'
 ```
 
-### 19. Upgrade Plan shows "AppFlowy billing is currently unavailable"
+### 17. Upgrade Plan shows "AppFlowy billing is currently unavailable"
 
 The page reaches AppFlowy Billing through your server. Check that the `appflowy_cloud` container
 can reach `beta.appflowy.cloud`, and that `APPFLOWY_COMMERCIAL_BILLING_ENABLED` is on in
 **Admin → Environment**.
 
-### 20. AI still asks for a license
+### 18. AI still asks for a license
 
 Check that your plan includes AI, and that `AI_APPFLOWY_HOST` equals `APPFLOWY_BASE_URL` in
 `.env`, as in the supplied `deploy.env`.
 
-### 21. Get help
+### 19. Get help
 
 On **Upgrade Plan**, open the Help menu and click **Copy license diagnostics**. Send the result,
 with the log lines above, when you [contact AppFlowy](https://appflowy.com/contact).
