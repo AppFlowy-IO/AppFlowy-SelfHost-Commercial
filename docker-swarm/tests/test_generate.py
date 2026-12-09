@@ -136,6 +136,23 @@ class GeneratorTests(unittest.TestCase):
                 GENERATOR.convert_environment('service', service)
             self.assertEqual(service['environment'], expected)
 
+    def test_compose_minio_key_rule_is_dropped_and_other_deploy_blocks_require_review(self):
+        # docker stack cannot evaluate the nested ${...:+...} rule that keeps MinIO stopped without keys.
+        self.assertEqual(self.source['services']['minio']['deploy'], GENERATOR.COMPOSE_ONLY_DEPLOY['minio'])
+        stack = GENERATOR.derive(self.source)
+        self.assertNotIn('replicas', stack['services']['minio']['deploy'])
+        self.assertIn('${', self.source['services']['minio']['deploy']['replicas'])
+        GENERATOR.check_parity(self.source, stack)
+        changed = copy.deepcopy(self.source)
+        changed['services']['minio']['deploy'] = {'replicas': 2}
+        with self.assertRaisesRegex(ValueError, 'minio now defines deploy'):
+            GENERATOR.derive(changed)
+        with self.assertRaisesRegex(ValueError, 'configuration drift: minio'):
+            GENERATOR.check_parity(changed, stack)
+        self.source['services']['postgres']['deploy'] = {'replicas': 1}
+        with self.assertRaisesRegex(ValueError, 'postgres now defines deploy'):
+            GENERATOR.derive(self.source)
+
     def test_parity_rejects_accidental_environment_drift(self):
         stack = GENERATOR.derive(self.source)
         stack['services']['appflowy_cloud']['environment'].append('ACCIDENTAL_SETTING=true')
