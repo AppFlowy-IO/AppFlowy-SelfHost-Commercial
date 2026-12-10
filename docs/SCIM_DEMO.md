@@ -2,7 +2,10 @@
 
 [Documentation](README.md) / [SCIM setup](SCIM.md) / [Entra setup](ENTRA_SCIM_AUTO_SYNC.md)
 
-Use one Microsoft Entra directory to manage access to three AppFlowy workspaces. Each workspace has its own SCIM connection. Assigning the same Entra group to two provisioning applications gives its members access to both workspaces with one account.
+One company can manage several AppFlowy workspaces from one Microsoft Entra tenant. This example uses **four Entra applications**.
+
+- **Three provisioning applications** sync groups to Shared, HR and Executive. Each one uses the SCIM connection and token for its workspace.
+- **One sign-in application** lets people use their Microsoft account across all three. Someone whose group is assigned to both Shared and Executive can open both workspaces after signing in once.
 
 | Where | What you configure |
 | --- | --- |
@@ -25,7 +28,9 @@ Use one Microsoft Entra directory to manage access to three AppFlowy workspaces.
 | [6. Move Charlie to another group](#6-move-charlie-to-another-group) | Change a person's access and keep their account and notes |
 | [Current limitations](#current-limitations) | See which permission rules the example can enforce |
 
-The December 2026 recordings use a self-hosted Team instance running Cloud, Worker and Search 0.22.8, Admin 0.22.4 and Web 0.22.5. The space-permission matrix and Charlie's group move were tested separately in October 2026. Click a screenshot to enlarge it or follow the video link under the relevant step.
+The December 2026 recordings use a self-hosted Team instance running Cloud, Worker and Search 0.22.8, Admin 0.22.4 and Web 0.22.5. The space-permission matrix and Charlie's group move were tested separately in October 2026.
+
+Press **Play** beneath a step to watch it here. Each recording has on-screen captions. Select any screenshot to enlarge it.
 
 ## People and permissions
 
@@ -148,7 +153,9 @@ For users sourced from Windows Server AD, first choose how AD groups reach your 
 
 <a href="assets/scim-demo-walkthrough/admin-role-mapping.png"><img src="assets/scim-demo-walkthrough/admin-role-mapping.png" width="600" alt="Shared connection settings showing the default Member role and the Admin to Owner mapping"></a>
 
-[Watch the connection setup in AppFlowy Admin and Entra](assets/scim-demo-walkthrough/connect-provisioning.mp4)
+**Connect AppFlowy Admin to Entra provisioning** · [MP4, 23 seconds](assets/scim-demo-walkthrough/connect-provisioning.mp4)
+
+https://github.com/user-attachments/assets/4685e1fc-c229-48db-abc3-09573f2a26c5
 
 ### Create the groups and assign them to applications
 
@@ -164,11 +171,21 @@ For users sourced from Windows Server AD, first choose how AD groups reach your 
 
 Open a group’s **Overview** to check its [Assigned membership type](assets/scim-demo-walkthrough/entra-assigned-membership.png). In **Members → Direct members**, check the person listed.
 
+**Check an Entra group’s membership type and direct members** · [MP4, 12 seconds](assets/scim-demo-walkthrough/directory-group-membership.mp4)
+
+https://github.com/user-attachments/assets/b6f132ba-1190-4b5b-8b80-e8b1deb70dce
+
 The live directory spells **Super Users** with a space. The October permission example calls it **Super_Users**. Use your directory's exact group name when configuring grants. **Codir** appears in two applications, so eight source groups produce nine workspace groups.
 
 <a href="assets/scim-demo-walkthrough/entra-create.png"><img src="assets/scim-demo-walkthrough/entra-create.png" width="560" alt="Entra non-gallery creation form with a workspace-specific application name"></a>
 
-[Watch how to check an Entra group's settings and direct member](assets/scim-demo-walkthrough/directory-group-membership.mp4) · [Watch how to create the application](assets/scim-demo-walkthrough/create-application.mp4) · [Watch how to assign the groups](assets/scim-demo-walkthrough/assign-groups.mp4)
+**Create a provisioning application for one workspace** · [MP4, 10 seconds](assets/scim-demo-walkthrough/create-application.mp4)
+
+https://github.com/user-attachments/assets/d00fe83f-d280-4c0d-b487-d8659b69560b
+
+**Assign groups to the Entra applications** · [MP4, 16 seconds](assets/scim-demo-walkthrough/assign-groups.mp4)
+
+https://github.com/user-attachments/assets/28b2180f-0532-458a-a387-65a93fd57019
 
 <details>
 <summary>Compare the three Entra assignment lists</summary>
@@ -204,7 +221,11 @@ In AppFlowy Admin, open **SCIM Provisioning** and click the **SCIM groups** link
 
 <a href="assets/scim-demo-walkthrough/synced-shared.png"><img src="assets/scim-demo-walkthrough/synced-shared.png" width="550" alt="Shared group monitor showing six groups, one eligible member each, all Synced"></a>
 
-[View the Executive baseline](assets/scim-demo-walkthrough/synced-executive.png) · [Watch the Shared monitor after adding the sign-in test group](assets/scim-demo-walkthrough/check-sync.mp4)
+[View the Executive baseline](assets/scim-demo-walkthrough/synced-executive.png)
+
+**Check the Shared workspace after a new group syncs** · [MP4, 10 seconds](assets/scim-demo-walkthrough/check-sync.mp4)
+
+https://github.com/user-attachments/assets/7da7b1ef-ae30-4206-89d8-1064bdbbc5b4
 
 **Synced** means AppFlowy applied the latest data it received. **Refresh status** reads AppFlowy's current state. **Retry sync** reapplies received data. If an Entra change is missing from the monitor, check the Entra job or use **Provision on demand** for that object. [SCIM troubleshooting](SCIM_OPERATIONS.md)
 
@@ -220,7 +241,9 @@ SCIM gives people accounts, groups and workspace roles. To let them use their Mi
 
 <a href="assets/scim-demo-walkthrough/oidc-enabled.png"><img src="assets/scim-demo-walkthrough/oidc-enabled.png" width="620" alt="AppFlowy Admin lists Microsoft Entra Walkthrough as an enabled OIDC provider"></a>
 
-[Watch the sign-in registration, AppFlowy Admin setup and Web sign-in button](assets/scim-demo-walkthrough/configure-sign-in.mp4)
+**Configure Microsoft sign-in in Entra and AppFlowy Admin** · [MP4, 18 seconds](assets/scim-demo-walkthrough/configure-sign-in.mp4)
+
+https://github.com/user-attachments/assets/259b4e60-9799-4c75-8a76-68771118b6c7
 
 ### Test two different people
 
@@ -239,15 +262,23 @@ Open AppFlowy Web in a separate browser profile for each person. Choose **More o
 
 Both test users completed Microsoft sign-in and MFA enrollment. Each sign-in linked to the existing SCIM account. On this installation, first sign-in also opened a personal **My Workspace**. That workspace belongs to the individual and is additional to the workspaces assigned through SCIM.
 
-| Sign in as | What the workspace menu showed | Recording |
-| --- | --- | --- |
-| Avery | Shared, Executive and a personal workspace | [Watch Microsoft sign-in and workspace selection](assets/scim-demo-walkthrough/microsoft-login.mp4) |
-| Robin | HR and a personal workspace | [Watch Robin open HR and test a Shared page link](assets/scim-demo-walkthrough/hr-only-access.mp4) |
+| Sign in as | What the workspace menu showed |
+| --- | --- |
+| Avery | Shared, Executive and a personal workspace |
+| Robin | HR and a personal workspace |
+
+**Avery signs in and finds both Shared and Executive** · [MP4, 15 seconds](assets/scim-demo-walkthrough/microsoft-login.mp4)
+
+https://github.com/user-attachments/assets/b15825af-dcd8-4a70-a454-32a63a002dbe
 
 <a href="assets/scim-demo-walkthrough/avery-workspaces.png"><img src="assets/scim-demo-walkthrough/avery-workspaces.png" width="280" alt="Avery’s AppFlowy workspace menu includes Shared, Executive and My Workspace"></a>
 <a href="assets/scim-demo-walkthrough/robin-workspaces.png"><img src="assets/scim-demo-walkthrough/robin-workspaces.png" width="280" alt="Robin’s workspace menu includes HR and My Workspace"></a>
 
 **Verify the boundary with a direct link.** Avery opened the Shared **Getting started** page. Opening the same URL in Robin’s signed-in browser showed **No access to this page** and offered **Request access**. [View the denial screen](assets/scim-demo-walkthrough/robin-page-denied.png)
+
+**Robin opens HR and tests a direct link to a Shared page** · [MP4, 15 seconds](assets/scim-demo-walkthrough/hr-only-access.mp4)
+
+https://github.com/user-attachments/assets/a41d09c1-c919-4aac-b18d-4470d5c4b9fa
 
 ## Check workspace members and groups
 
@@ -263,9 +294,17 @@ Each Web member count includes the setup owner. The SCIM monitor counts only peo
 
 <a href="assets/scim-demo-walkthrough/workspace-members.png"><img src="assets/scim-demo-walkthrough/workspace-members.png" width="680" alt="People tabs and member-role entries from each of the three workspaces"></a>
 
+**Check Members and Groups as a workspace owner** · [MP4, 16 seconds](assets/scim-demo-walkthrough/members-and-groups.mp4)
+
+https://github.com/user-attachments/assets/f7c8213c-80a8-4a9a-88bf-14428d97f29b
+
 <a href="assets/scim-demo-walkthrough/web-executive-group.png"><img src="assets/scim-demo-walkthrough/web-executive-group.png" width="570" alt="Executive workspace People settings with the Groups tab showing Codir and one member"></a>
 
-The Executive screenshot above shows the initial Codir group, before Avery was added. [Watch the owner check Members and Groups](assets/scim-demo-walkthrough/members-and-groups.mp4) · [Watch how to inspect a synced group member](assets/scim-demo-walkthrough/workspace-group-member.mp4)
+The Executive screenshot above shows the initial Codir group, before Avery was added.
+
+**Find Avery in the synced Executive group** · [MP4, 10 seconds](assets/scim-demo-walkthrough/workspace-group-member.mp4)
+
+https://github.com/user-attachments/assets/aa13a0f9-0910-4370-b4f8-7045c4e2c3d5
 
 ## 4. Set space access
 
