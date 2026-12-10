@@ -14,7 +14,7 @@ Make sure you have:
 
 - A valid AppFlowy commercial license with AI enabled.
 - Provider-aware versions of `admin-frontend`, `appflowy-cloud`, and `appflowy-ai`.
-- An API key for each provider you want to use.
+- An API key for each provider that requires authentication.
 - Outbound network access from AppFlowy to the provider endpoint.
 
 
@@ -31,15 +31,18 @@ Open the **Models** tab and select **Add Provider**.
 
 | Provider        | What to enter                                                                                                                       |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| OpenAI          | API key. Leave **Base URL** empty for the official OpenAI endpoint. Use the Responses API for official OpenAI models.               |
+| OpenAI          | For OpenAI, enter an API key and leave **Base URL** empty. For a compatible endpoint, enter its base URL and any required key.               |
 | Azure OpenAI    | API key, Azure endpoint, and API version. Each model also needs its Azure deployment name.                                          |
 | Anthropic       | API key. The base URL can normally be left empty.                                                                                   |
 | DeepSeek        | API key and base URL. The base URL is required even if Admin labels it as optional.                                                 |
 | Qwen            | API key and base URL. The default DashScope URL is `https://dashscope.aliyuncs.com/compatible-mode/v1`. Qwen uses Chat Completions. |
 | Google Gemini   | API key. The base URL can normally be left empty.                                                                                   |
-| Custom provider | API key, OpenAI-compatible base URL, and the API type supported by the endpoint.                                                    |
+| Custom provider | OpenAI-compatible base URL and an API key if the endpoint requires one.                                                    |
 
-Both the provider and its models must be enabled.
+Enable both the provider and its models. For a reasoning model, select **None** under
+**Reasoning effort** to disable thinking on endpoints that support it. **Structured output**
+can be set to JSON schema, JSON object, or prompt only. Select **Test** on the model to detect
+a working output format and check whether the endpoint accepts tool calls.
 
 
 ## 3. Add a chat model
@@ -54,6 +57,9 @@ Enter:
 - **Deployment Name**: the exact Azure deployment name. Azure uses this instead of an API model ID.
 - **Enabled**: makes the model available.
 - **Set as Default**: makes it the default chat model.
+
+For a local deployment, set **Context window (tokens)** and **Maximum output tokens** to the limits
+your server actually uses. Select **Accepts image input** if the model can read images.
 
 ![Configure a chat model](../asset/ai-add-model.png)
 
@@ -95,7 +101,7 @@ Use Ollama as a custom OpenAI-compatible provider:
 2. Open the **Models** tab, select **Add Provider**, and create a custom provider named **Ollama**.
 3. Configure the provider:
    - **Base URL**: `http://<ollama-host>:11434/v1`
-   - **API key**: any non-empty value for local Ollama, such as `ollama`
+   - **API key**: leave blank for local Ollama, or enter the key required by your proxy
    - **Enabled**: yes
 4. Open the **Embeddings** tab and add an embedding under the Ollama provider:
    - **Display Name**: `BGE-M3`
@@ -159,7 +165,7 @@ Individual chats and requests must still opt in before AI can use web search.
 - Keep one enabled default chat model.
 - Keep one active embedding model when semantic search is used.
 - Treat every embedding model or dimension change as a new vector space and regenerate all existing document embeddings.
-- A model works only when its provider is enabled and has a valid API key.
+- Enable the provider and configure any credentials its endpoint requires.
 - Provider card order changes the order shown to clients; it does not change the default model.
 - Before deleting a provider, move the chat default, embedding default, and AI Overview assignment to another provider.
 - Environment variables are mainly used to bootstrap a new installation. After initialization, settings saved through Admin are authoritative.
@@ -171,7 +177,7 @@ Individual chats and requests must still opt in before AI can use web search.
 | AI Settings is missing                  | Check the commercial license and service versions.                                 |
 | Model discovery fails                   | Check the API key and endpoint, or use **Add Manually**.                           |
 | Model is not visible to clients         | Enable both the provider and model, then check **Available Models (Client View)**. |
-| OpenAI-compatible requests fail         | Select the API type supported by the endpoint: Responses or Chat Completions.      |
+| OpenAI-compatible requests fail         | Check the base URL and model ID. Use **Test** to check JSON output and tool support.      |
 | DeepSeek fails in AI Overview or Search | Configure an explicit DeepSeek base URL.                                           |
 | Embedding test fails                    | Check the model ID and endpoint. Leave Requested Dimensions blank if the provider does not support dimensionality reduction. |
 | Embedding model shows Standby           | Enable it and select **Set as Default**.                                           |
