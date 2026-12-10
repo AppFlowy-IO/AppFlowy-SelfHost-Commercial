@@ -227,7 +227,7 @@ services:
 
   admin_frontend:
     restart: on-failure
-    image: appflowyinc/admin_frontend:0.22.2@sha256:3713f7a9276a74527b5dd085bded2bcfc191334acfcc16c9671b6a1f4f82f47a
+    image: appflowyinc/admin_frontend:0.22.4@sha256:340fcba439ff478325095aa1752bfd38010c36d991824e4c697ef1eb9dd108be
     environment:
       - APPFLOWY_GOTRUE_BASE_URL=${APPFLOWY_GOTRUE_BASE_URL:-http://gotrue:9999}
       - APPFLOWY_BASE_URL=${APPFLOWY_BASE_URL:-http://localhost}
