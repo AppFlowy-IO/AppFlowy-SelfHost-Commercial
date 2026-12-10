@@ -26,7 +26,9 @@ Press **Play** beneath a step. Each video keeps the whole application window in 
 
 ## 1. Prepare the demo
 
-1. Sign in to `https://<your-appflowy-host>/console` as the instance administrator. Open **Upgrade Plan** and check your seats. The recorded instance had 50. A person in two workspaces uses one user seat.
+For a fresh server, set up AppFlowy at an HTTPS address and activate your license first. [Docker Compose setup](docker-compose.md) · [License activation](LICENSE_INVITE_CODE.md)
+
+1. Sign in to `https://<your-appflowy-host>/console` as the instance administrator. For a new Docker Compose installation, use the account configured by `GOTRUE_ADMIN_EMAIL` and `GOTRUE_ADMIN_PASSWORD` in your `.env` file. Open **Upgrade Plan** and check your seats. The recorded instance had 50. A person in two workspaces uses one user seat.
 2. Open AppFlowy Web at `https://<your-appflowy-host>/login` as a separate setup owner. Open the workspace menu at the upper left and choose **Create workspace**. Create **Shared**, **HR** and **Executive**. Keep this owner outside the groups you sync. The recordings prefix each name with **SCIM Walkthrough -**.
 3. Open the [Microsoft Entra admin center](https://entra.microsoft.com) with an account that can manage apps and groups. Group assignment requires **Entra ID P1 or P2**. The demo used P1. Microsoft must be able to reach your AppFlowy SCIM address over HTTPS. [Group-assignment requirements](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/assign-user-or-group-access-portal)
 4. Use ordinary test accounts for the [eight group members](#workspace-roles) and the two [sign-in tests](#test-two-different-people). To create one, open **Entra ID → Users → New user → Create new user**. Enter a sign-in name and display name, save the temporary password privately, then choose **Review + create → Create**. [Microsoft’s user setup guide](https://learn.microsoft.com/en-us/entra/fundamentals/how-to-create-delete-users)
