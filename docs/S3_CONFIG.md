@@ -49,17 +49,23 @@ use it.
 
 ### AWS S3 with an IAM role
 
-AppFlowy can use the IAM role of the EC2 instance it runs on instead of keys. The role's
-temporary credentials are renewed automatically.
+AppFlowy can use the IAM role of the EC2 instance it runs on instead of keys. An IAM role is a set
+of AWS permissions that you attach to the instance. AWS gives the instance temporary credentials
+for the role and renews them automatically.
 
 1. Attach an IAM role with the [permissions](#permissions) below to the instance.
-2. Let the containers reach the role's credentials. Docker's network adds one hop between a
-   container and the instance metadata service, so raise its hop limit to 2. Instances from
-   Amazon Linux 2023 images usually have 2 already; the EC2 default is 1.
+2. Let the containers reach the role's credentials. They get them from the instance metadata
+   service, an address inside AWS that only the instance itself can reach. The service's hop limit
+   is how many network steps its answers can travel. Docker adds one step, so raise the limit to 2.
+   Instances from Amazon Linux 2023 images usually have 2 already; the EC2 default is 1.
 
    ```bash
    aws ec2 modify-instance-metadata-options --instance-id <instance-id> --http-put-response-hop-limit 2
    ```
+
+   This also works on instances that allow only IMDSv2 (`http-tokens=required`). IMDSv2 is the
+   newer, safer way to use the metadata service: a program must first get a short-lived token.
+   AppFlowy always uses IMDSv2, so this needs no extra setup.
 
 3. Add the [CORS rule](#browser-uploads-cors) to the bucket.
 4. In `.env`, use the [AWS S3 settings](#aws-s3-with-access-keys) above, but leave both keys empty:
