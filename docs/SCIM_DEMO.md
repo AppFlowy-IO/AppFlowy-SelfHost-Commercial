@@ -1,87 +1,234 @@
-# SCIM groups and permissions: an eight-person example
+# Connect Microsoft Entra groups to AppFlowy workspaces
 
 [Documentation](README.md) / [SCIM setup](SCIM.md) / [Entra setup](ENTRA_SCIM_AUTO_SYNC.md)
 
-This example uses eight people, eight directory groups and three workspaces.
-Each person starts in a different group, making their permissions easy to compare.
+One company can use **one Microsoft Entra tenant** for several AppFlowy workspaces. This walkthrough uses **four Entra applications**.
 
-| Configure in | Purpose |
+| Entra application | What it does |
 | --- | --- |
-| Microsoft Entra ID | Choose each person's groups and application assignments |
-| AppFlowy Admin | Receive groups in the correct workspace and map workspace roles |
-| AppFlowy Web | Set each space's access and verify it as the affected person |
+| Shared, HR and Executive (three provisioning apps) | Each sends its assigned groups to one AppFlowy workspace through a separate SCIM connection and token. |
+| Microsoft sign-in (one app) | People sign in to AppFlowy with their Microsoft account through OpenID Connect (OIDC). The same sign-in works across their workspaces. |
 
-SCIM synchronizes users, group names and membership. Space permissions are
-configured separately; creating a group does not create a space.
-
-Some requested creation controls and group permissions still need implementation;
-see [current limitations](#current-limitations).
-
-**Baseline verified on October 12, 2026:** all eight people and nine workspace
-groups are provisioned. All 72 Web access checks passed, with saved edits checked
-independently. Charlie’s group move and restoration also passed, with his
-account and saved notes retained.
+For example, Avery can open Shared and Executive. Robin can open HR. If Robin follows Avery’s link to a Shared page, AppFlowy shows **No access to this page**.
 
 ## Contents
 
-| Section | What you will do |
+| To do this | Go to |
 | --- | --- |
-| [People and permissions](#people-and-permissions) | Understand the requested access |
-| [1. Prepare the demo](#1-prepare-the-demo) | Check seats, sign-in and workspaces |
-| [2. Connect Entra](#2-connect-entra) | Assign the eight groups to three applications |
-| [3. Check synchronization](#3-check-synchronization) | Compare received groups and members |
-| [4. Set space access](#4-set-space-access) | Give editor groups access to the right spaces |
-| [5. Verify access](#5-verify-access) | Test View, Edit and denied direct links |
-| [6. Move Charlie to another group](#6-move-charlie-to-another-group) | Change access without deleting the person |
-| [Current limitations](#current-limitations) | Separate supported access from missing controls |
+| Set up the three workspaces | [1. Prepare the demo](#1-prepare-the-demo) · [2. Connect Entra](#2-connect-entra) |
+| See what Entra sent | [3. Check synchronization](#3-check-synchronization) |
+| Test the experience as a user or owner | [Sign in with Microsoft](#sign-in-with-microsoft) · [Check workspace members and groups](#check-workspace-members-and-groups) |
+| Give groups different access to pages | [People and permissions](#people-and-permissions) · [4. Set space access](#4-set-space-access) |
+| Check that permissions work | [5. Verify access](#5-verify-access) · [6. Move Charlie to another group](#6-move-charlie-to-another-group) |
+| Check a limitation or look up a term | [Current limitations](#current-limitations) · [Quick reference](#quick-reference) |
 
-Click any screenshot to view it at full size.
+In each video, the yellow outline shows where to click. Select a screenshot to enlarge it.
 
-## People and permissions
+## 1. Prepare the demo
+
+For a fresh server, set up AppFlowy at a public HTTPS address and activate a **Seed or higher** plan. If you use your own reverse proxy, make sure it forwards `/scim` to AppFlowy Cloud. [Docker Compose setup](docker-compose.md) · [License activation](LICENSE_INVITE_CODE.md) · [SCIM endpoint setup](SCIM.md#step-1-expose-the-scim-endpoint)
+
+1. Sign in to `https://<your-appflowy-host>/console` as the instance administrator. For a new Docker Compose installation, use the account configured by `GOTRUE_ADMIN_EMAIL` and `GOTRUE_ADMIN_PASSWORD` in your `.env` file. Open **Upgrade Plan** and check your seats. The recorded instance had 50. A person in two workspaces uses one user seat.
+2. Open AppFlowy Web at `https://<your-appflowy-host>/login` as a separate setup owner. Use the workspace menu at the upper left to create **Shared**, **HR** and **Executive**. The demo owner reused their empty personal workspace for Shared and chose **Create workspace** for the other two. The recordings prefix the three names with **SCIM Walkthrough -**. Keep the setup owner outside the groups you sync.
+3. Open the [Microsoft Entra admin center](https://entra.microsoft.com) with permission to manage the test users, groups and apps. Assigning groups to applications requires **Entra ID P1 or P2**. This demo used P1. [Microsoft’s group-assignment requirements](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/assign-user-or-group-access-portal)
+4. Use ordinary test accounts for the [eight group members](#workspace-roles) and the two [sign-in tests](#test-two-different-people). To create one, open **Entra ID → Users → New user → Create new user**. Enter a sign-in name and display name, save the temporary password privately, then choose **Review + create → Create**. [Microsoft’s user setup guide](https://learn.microsoft.com/en-us/entra/fundamentals/how-to-create-delete-users)
+5. For the page-permission exercise, open each workspace in AppFlowy Web. Use **New page → Create a new space** for any of the [nine spaces](#content-access) you still need. In each space, add a **Document**, give it a recognizable title such as **General Notes**, and save its link for the access tests.
+
+If your users come from on-premises Windows Active Directory, start with the [Windows AD setup guide](AD_SCIM_AUTO_SYNC.md).
+
+## 2. Connect Entra
+
+### Create a connection in AppFlowy Admin
+
+1. Open **Authentication → SCIM Provisioning**. Copy the **Tenant URL**.
+2. Under **SCIM Connections**, select **Add connection** and name it **Entra Walkthrough - Shared**. Select the **Shared** workspace and make **Member** the default role.
+3. For Shared, add a group role mapping from **Admin** to **Owner**. Choose **Create connection**. Store the token shown in **Copy your SCIM token** before you close the dialog. Rotating it later issues a replacement.
+4. Repeat for **HR** and **Executive**, keeping **Member** as the default. All three connections use the same Tenant URL. Label each token with its workspace so you can enter it in the matching Entra app.
+
+<a href="assets/scim-demo-walkthrough/admin-role-mapping.png"><img src="assets/scim-demo-walkthrough/admin-role-mapping.png" width="500" alt="Saved Shared connection with Member as the default role and the Admin group mapped to Owner"></a>
+
+The [connection video](#start-provisioning) shows the AppFlowy steps first, then the matching Entra settings.
+
+### Create the groups and assign them to applications
+
+1. Open **Entra ID → Groups → New group**. Choose **Security** and **Assigned** membership. Enter a group name from the assignment table below and add its [test user](#workspace-roles) under **Members**. Select **Create**. Repeat for all eight groups. [See the membership setting](assets/scim-demo-walkthrough/entra-assigned-membership.png)
+
+**Check an Entra group’s membership type and direct members**
+
+https://github.com/user-attachments/assets/64f73f9c-f63b-415e-a87e-9b00e3ee125a
+
+2. Open **Enterprise apps → New application → Create your own application**. Name the first app **AppFlowy SCIM Walkthrough - Shared** and choose the **non-gallery** option. Create a second app for HR and a third for Executive.
+
+<a href="assets/scim-demo-walkthrough/entra-create.png"><img src="assets/scim-demo-walkthrough/entra-create.png" width="560" alt="Entra non-gallery creation form with a workspace-specific application name"></a>
+
+**Create a provisioning application for one workspace**
+
+https://github.com/user-attachments/assets/48bcaa42-4cba-467d-8d50-1f74d265750d
+
+3. In each app, open **Users and groups → Add user/group**. Select the groups in its row below and click **Assign**.
+
+| Provisioning app | Entra groups to assign |
+| --- | --- |
+| Shared | Admin, Users, Super Users, Codir, HR, Product |
+| HR | W_RH_view, W_RH_edit |
+| Executive | Codir |
+
+**Codir** is assigned twice, so eight Entra groups produce nine workspace groups. The December recordings spell **Super Users** with a space. The October permission exercise uses **Super_Users**. Use the name shown in your directory.
+
+**Assign groups to the Entra applications**
+
+https://github.com/user-attachments/assets/944f7c94-4523-48df-9d2c-0b27845d47fa
 
 <details>
-<summary>Group purposes</summary>
+<summary>Compare the three assignment lists in Entra</summary>
 
-| Group name | Details |
-| --- | --- |
-| `Admin` | Admin |
-| `Users` | Every new Demo employee is automatically added to the Users group |
-| `Super_Users` | One champion per team with specific Edit rights (notably on databases) |
-| `Codir` | Executive Committee (CODIR) managers group |
-| `HR` | Business team group for the HR team |
-| `W_RH_view` | Individual with View access to the team's dedicated confidential workspace |
-| `W_RH_edit` | Individual with Edit access to the team's dedicated confidential workspace |
-| `Product` | Business team group for the Product team |
-
-These are the intended directory-group descriptions. AppFlowy does not
-add employees automatically because a group is named Users. Database-specific
-rights mentioned for Super_Users were not tested in this document example.
+| Shared | HR | Executive |
+| --- | --- | --- |
+| <a href="assets/scim-demo-walkthrough/assign-shared.png"><img src="assets/scim-demo-walkthrough/assign-shared.png" width="260" alt="Six selected groups for Shared"></a> | <a href="assets/scim-demo-walkthrough/assign-hr.png"><img src="assets/scim-demo-walkthrough/assign-hr.png" width="230" alt="HR application assignments for W_RH_view and W_RH_edit"></a> | <a href="assets/scim-demo-walkthrough/assign-executive.png"><img src="assets/scim-demo-walkthrough/assign-executive.png" width="200" alt="Executive application assignment for Codir"></a> |
 
 </details>
 
+### Start provisioning
+
+1. In the **Shared** enterprise app, open **Provisioning → New configuration** (or **Connect your application**). Choose **Bearer authentication**, enter `https://<your-appflowy-host>/scim/v2?aadOptscim062020` as the **Tenant URL**, and paste Shared’s token into **Secret token**. Entra uses this compatibility flag only for scheduled provisioning. [Microsoft’s SCIM compatibility guidance](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/application-provisioning-config-problem-scim-compatibility)
+2. Click **Test connection**. After it succeeds, save. If it fails, check that Entra can reach the URL and that you copied the whole token. [Successful connection test](assets/scim-demo-walkthrough/entra-test-success.png)
+3. Under **Attribute mapping**, enable **Users** and **Groups**. For users, match their stable sign-in email to `userName`, send `displayName` and `objectId → externalId`, and keep the `active` mapping for offboarding. For groups, send `displayName`, `members` and `objectId → externalId`. Save the mappings. [Full mapping tables](ENTRA_SCIM_AUTO_SYNC.md#step-4-limit-mappings-and-assignment-scope)
+4. Under **Properties** (or **Settings → Scope**), choose **Sync only assigned users and groups** and save. Click **Start provisioning**. Repeat in HR and Executive with their respective tokens. In each app, **Provisioning logs** shows what Entra sent.
+
+**Connect AppFlowy Admin to Entra provisioning**
+
+https://github.com/user-attachments/assets/9ada876d-6821-474c-9e05-ffc80bc1394f
+
+The Entra connection test and provisioning settings start at **0:26**.
+
+<a href="assets/scim-demo-walkthrough/entra-credentials.png"><img src="assets/scim-demo-walkthrough/entra-credentials.png" width="640" alt="Entra provisioning form with Tenant URL, Secret token and Test connection"></a>
+
+<a href="assets/scim-demo-walkthrough/entra-scope.png"><img src="assets/scim-demo-walkthrough/entra-scope.png" width="560" alt="Provisioning scope set to Sync only assigned users and groups"></a>
+
+## 3. Check synchronization
+
+In **AppFlowy Admin → Authentication → SCIM Provisioning**, click the **SCIM groups** count under a connection name. The **SCIM group sync** window shows each group, its members, its status and the **Last directory change**. For a one-person group, **1 / 1 eligible** and **Synced** mean AppFlowy applied the membership it received. Only active, non-Guest workspace members count as eligible.
+
+| Workspace | Groups after the first scheduled sync | Groups after adding Avery and Robin |
+| --- | --- | --- |
+| Shared | 6 | 7 |
+| HR | 2 | 3 |
+| Executive | 1 | 2 |
+
+The screenshot shows Shared after Avery’s **Walkthrough Dual Access** group arrived. If you have only completed the steps above, expect six groups. The [sign-in exercise](#test-two-different-people) adds the extra groups.
+
+<a href="assets/scim-demo-walkthrough/synced-shared.png"><img src="assets/scim-demo-walkthrough/synced-shared.png" width="760" alt="Full Shared sync window showing seven groups, all Synced with one eligible member each, and the Last directory change column"></a>
+
+[See HR’s three groups](assets/scim-demo-walkthrough/synced-hr.png) · [See Executive’s two groups](assets/scim-demo-walkthrough/synced-executive.png)
+
+**Check the Shared workspace after a new group syncs**
+
+https://github.com/user-attachments/assets/ecb9114b-9c77-43d7-beb7-e6d3df202685
+
+If a change is missing, check the app’s **Provisioning logs** in Entra. In AppFlowy, **Refresh status** checks the data already received. If a group shows **Needs attention**, choose **Retry sync** in its row. The connection must be enabled. If it shows **Waiting for seats**, free or add a user seat. AppFlowy retries activation automatically. [SCIM troubleshooting](SCIM_OPERATIONS.md#check-sync-status)
+
+## Sign in with Microsoft
+
+Use a fourth Entra application for sign-in. The three provisioning apps continue to control workspace membership.
+
+1. In **Entra ID → App registrations → New registration**, create a **single-tenant** app. Choose the **Web** platform and enter `https://<your-appflowy-host>/gotrue/callback` as the **Redirect URI**. Copy its **Application (client) ID** and **Directory (tenant) ID**.
+2. Under **Certificates & secrets**, create a client secret and copy its **Value**. Under **Token configuration → Add optional claim**, choose **ID** and **email**. The email Microsoft returns must match the person’s SCIM `userName`. [Microsoft’s optional claim instructions](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims)
+3. Open **API permissions → Add a permission → Microsoft Graph → Delegated permissions** and add `openid`, `profile` and `email`. If a user sees **Need admin approval**, have an authorized administrator review the requested permissions and grant consent for the tenant. [Microsoft’s consent instructions](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/grant-admin-consent)
+4. Open this same sign-in app under **Enterprise apps → Properties**. Set **Assignment required?** to **Yes**. Under **Users and groups**, assign the groups allowed to sign in. Assign all eight test groups here if you plan to try the full permission table.
+5. In **AppFlowy Admin → Authentication → OIDC / OAuth → Add provider**, select **OIDC** and enter the values below. After saving, check that **custom:entra-walkthrough** shows **Enabled**. [AppFlowy sign-in guide](OIDC.md)
+
+| AppFlowy field | Value for this example |
+| --- | --- |
+| Display name / identifier | **Microsoft Entra Walkthrough** / `entra-walkthrough` |
+| Client ID / client secret | Application ID and secret **Value** from the sign-in app |
+| Issuer | `https://login.microsoftonline.com/<tenant-id>/v2.0` |
+| Scopes | `openid profile email` |
+
+The demo’s authentication service accepted email from this trusted sign-in provider. If your instance has `GOTRUE_MAILER_AUTOCONFIRM=false`, the provider must also report `email_verified: true` to link an existing SCIM account. Check with one provisioned user before adding the rest. [How AppFlowy links OIDC sign-ins](OIDC.md#step-3-sign-in)
+
+<a href="assets/scim-demo-walkthrough/oidc-enabled.png"><img src="assets/scim-demo-walkthrough/oidc-enabled.png" width="720" alt="AppFlowy Admin lists Microsoft Entra Walkthrough, its provider identifier and its Enabled status"></a>
+
+**Configure Microsoft sign-in in Entra and AppFlowy Admin**
+
+https://github.com/user-attachments/assets/89a610bc-1fd2-466c-b9b9-2271a91fce97
+
+### Test two different people
+
+Add two test users to these new groups. Assign both groups to the **sign-in app**. For **provisioning**, assign each group only to the apps in its row.
+
+| Test user | Entra group | Provisioning apps and expected workspaces |
+| --- | --- | --- |
+| Avery | Walkthrough Dual Access | Shared and Executive |
+| Robin | Walkthrough HR Only | HR only |
+
+1. In each relevant provisioning app, choose **Provision on demand**, select the group and its member, then click **Provision**. Before signing in, check that the new group shows **Synced** with one eligible member in AppFlowy Admin. [Microsoft’s on-demand instructions](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/provision-on-demand)
+2. Use a separate browser profile for each person. In AppFlowy Web, choose **Continue with Microsoft Entra Walkthrough** (under **More options** if needed). Complete Microsoft verification. If prompted, choose a workspace, then open the workspace menu at the upper left. Both people signed in to their existing SCIM accounts. Each also saw a personal **My Workspace**.
+
+<a href="assets/scim-demo-walkthrough/web-sign-in.png"><img src="assets/scim-demo-walkthrough/web-sign-in.png" width="340" alt="AppFlowy Web sign-in form showing Continue with Microsoft Entra Walkthrough below the email and password options"></a>
+
+**Avery signs in and finds both Shared and Executive**
+
+https://github.com/user-attachments/assets/c1d4b2f1-fff7-493a-8d38-288da7a56035
+
+<a href="assets/scim-demo-walkthrough/avery-workspaces.png"><img src="assets/scim-demo-walkthrough/avery-workspaces.png" width="280" alt="Avery’s AppFlowy workspace menu includes Shared, Executive and My Workspace"></a>
+<a href="assets/scim-demo-walkthrough/robin-workspaces.png"><img src="assets/scim-demo-walkthrough/robin-workspaces.png" width="280" alt="Robin’s workspace menu includes HR and My Workspace"></a>
+
+3. As Avery, open **Getting started** in Shared and copy the page link. Open it in Robin’s browser. Robin should see **No access to this page** and **Request access**. [See Robin’s result](assets/scim-demo-walkthrough/robin-page-denied.png)
+
+**Robin opens HR and tests a direct link to a Shared page**
+
+https://github.com/user-attachments/assets/08c4bf50-e0cd-43df-b3f0-3602898badca
+
+## Check workspace members and groups
+
+As the setup owner, open the workspace menu and choose **Settings → People**. Use **Members** to check names and workspace roles. Use **Groups** to open a synced group and see who belongs to it. After Avery and Robin joined, the three connections accounted for **10 people and 12 workspace memberships**. Eve and Avery each belong to two demo workspaces.
+
+| Workspace | Synced people | Synced groups | Members in Web, including the setup owner |
+| --- | --- | --- | --- |
+| Shared | 7 | 7 | 8 |
+| HR | 3 | 3 | 4 |
+| Executive | 2 | 2 | 3 |
+
+<a href="assets/scim-demo-walkthrough/workspace-members.png"><img src="assets/scim-demo-walkthrough/workspace-members.png" width="720" alt="HR workspace People settings showing four members, three groups and Robin’s Member role"></a>
+
+**Check Members and Groups as a workspace owner**
+
+https://github.com/user-attachments/assets/87879b3f-d9fa-4fac-89f3-9db429192cdd
+
+In Executive, open **Groups**. You should see **Codir** and **Walkthrough Dual Access**, each with one member. Click the pencil beside **Walkthrough Dual Access** to find Avery, then compare it with **Direct members** in Entra. [Avery in AppFlowy](assets/scim-demo-walkthrough/web-group-member.png) · [Avery in Entra](assets/scim-demo-walkthrough/entra-avery.png)
+
+<a href="assets/scim-demo-walkthrough/web-executive-group.png"><img src="assets/scim-demo-walkthrough/web-executive-group.png" width="720" alt="Executive workspace Groups tab showing Codir and Walkthrough Dual Access, each with one member"></a>
+
+**Find Avery in the synced Executive group**
+
+https://github.com/user-attachments/assets/f8b189f4-fb2d-4e5e-bec7-98b7d353169f
+
+## People and permissions
+
+The October exercise tested eight users against nine spaces. Its screenshots call Shared **Demo Workspace** and Executive **Executive Committee Workspace**. The **HR space inside Shared** and the separate **HR workspace** have different members. Avery and Robin were added for the December sign-in recordings.
+
 ### Workspace roles
 
-| Person | Group | Demo Workspace | HR Workspace | Executive Committee Workspace |
-| --- | --- | --- | --- | --- |
-| Alice Demo | Users | Member | No membership | No membership |
-| Bob Demo Updated | W_RH_view | No membership | Member | No membership |
-| Charlie Demo | Super_Users | Member | No membership | No membership |
-| Dana Demo | Admin | Owner | No membership | No membership |
-| Eve Demo | Codir | Member | No membership | Member |
-| Farah Demo | HR | Member | No membership | No membership |
-| Grace Demo | W_RH_edit | No membership | Member | No membership |
-| Hugo Demo | Product | Member | No membership | No membership |
+| Entra group | Purpose | Test user | Workspace role |
+| --- | --- | --- | --- |
+| Admin | Administer the shared company workspace | Dana Demo | Owner in Shared |
+| Users | General employee access | Alice Demo | Member in Shared |
+| Super_Users | Team champions with extra editing rights | Charlie Demo | Member in Shared |
+| Codir | Executive committee | Eve Demo | Member in Shared and Executive |
+| HR | HR team | Farah Demo | Member in Shared |
+| W_RH_view | Read the confidential HR workspace | Bob Demo Updated | Member in HR |
+| W_RH_edit | Edit the confidential HR workspace | Grace Demo | Member in HR |
+| Product | Product team | Hugo Demo | Member in Shared |
 
-`Users` is an ordinary directory group: its members receive Demo Workspace
-membership. Its name does not automatically enroll employees. HR-only people
-belong to `W_RH_view` or `W_RH_edit` and have no separate Demo assignment or invitation.
+`Users` is the Entra group assigned to Shared for general employee access. You choose its members in Entra. To keep someone HR-only, give them only the HR provisioning assignment and check for a separate Shared membership, invitation or page share.
+
+Dana can administer Shared. Access to the instance Admin console requires a separate role. SCIM can update Dana’s mapped role. AppFlowy protects the workspace’s primary owner account and instance administrators from SCIM changes.
 
 ### Content access
 
-The first five columns are spaces inside **Demo Workspace**. **HR Workspace**
-is separate from Demo's **HR** space.
+These are the results for the test pages. The first five columns are spaces inside Shared. HR and Executive each contain **General** and **Shared** spaces.
 
-| Group | General | Demo Intelligence | Internal IT | HR | Product | HR Workspace: General + Shared | Executive: General + Shared |
+| Group | General | Demo Intelligence | Internal IT | HR space | Product | HR workspace (both spaces) | Executive workspace (both spaces) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Admin | Edit | Edit | Edit | Edit | Edit | No access | No access |
 | Users | View | View | View | View | View | No access | No access |
@@ -92,401 +239,206 @@ is separate from Demo's **HR** space.
 | W_RH_edit | No access | No access | No access | No access | No access | Edit | No access |
 | Product | View | View | View | View | Edit | No access | No access |
 
-**No access** means this group grants nothing. Another group, invitation or
-explicit share can still grant access; it is not a rule that overrides other grants.
-
-### Which role means what?
-
-| Role | Meaning in this example |
-| --- | --- |
-| Entra application User | Assigned to the application; does not choose AppFlowy permissions |
-| AppFlowy workspace Member | Belongs to that workspace; content access still depends on space settings |
-| AppFlowy workspace Owner | Can administer that workspace; broader authority than editing content |
-| Space member | Receives the access configured for members of that particular space |
-
-Dana administers **Demo Workspace**, not the instance Admin frontend. SCIM can
-assign Owner to ordinary users. The workspace's primary owner and instance
-administrators remain protected from SCIM management.
-
-<details>
-<summary>Requested creation rules — not fully implemented</summary>
-
-| Group | Creation rule |
-| --- | --- |
-| Admin | With Edit rights, users can create workspaces, spaces and pages |
-| Users | With Edit rights, users can create pages but not spaces |
-| Super_Users | With Edit rights, users can create pages but not spaces |
-| Codir | With Edit rights, users can create pages but not spaces |
-| HR | With Edit rights, users can create pages but not spaces |
-| W_RH_view | With Edit rights, users can create pages but not spaces |
-| W_RH_edit | With Edit rights, users can create spaces and pages |
-| Product | With Edit rights, users can create pages but not spaces |
-
-These are requested rules, not completed features. Editing a page, creating a
-page, creating a space and creating a workspace are separate permissions.
-View-only access does not gain creation rights from the wording “With Edit rights.”
-Whole-workspace creation should be restricted to selected people separately.
-
-**This demo does not enforce “edit but cannot create spaces.”** The inspected
-clients cannot fully configure these per-person/group creation rules.
-
-</details>
-
-## 1. Prepare the demo
-
-Use eight test people and a separate setup owner outside SCIM. This run uses
-**9 of 10 AppFlowy seats**; Eve's two workspace memberships count as one person.
-All eight directory users have Entra ID P2. Microsoft licenses and AppFlowy seats
-are separate.
-
-<a href="assets/scim-demo-expanded/02-eight-licensed-demo-users.png">
-  <img src="assets/scim-demo-expanded/02-eight-licensed-demo-users.png" alt="Eight demo users have Microsoft Entra ID P2 licenses" width="720">
-</a>
-
-*The directory user list confirms Microsoft licensing, not AppFlowy access.*
-
-| Workspace | Spaces to prepare |
-| --- | --- |
-| Demo Workspace | General, Demo Intelligence, Internal IT, HR, Product |
-| HR Workspace | General, Shared |
-| Executive Committee Workspace | General, Shared |
-
-Create a test page in each space and confirm the setup owner can open all nine.
-Configure [sign-in](AUTHENTICATION.md) separately: SCIM provisions accounts but
-does not sign people in. Login emails must match the provisioned identities.
-Use a separate Web session for each person.
-
-This example uses a local self-hosted build and cloud-managed Entra groups. It
-does not certify a published Docker release, Entra SSO, AD import or nested groups.
-For on-premises AD, first configure an [AD-to-SCIM route](AD_SCIM_AUTO_SYNC.md).
-
-## 2. Connect Entra
-
-In AppFlowy Admin, open **Authentication → SCIM Provisioning**. Create one
-connection per workspace, defaulting to **Member**. On the Demo connection only,
-map **Admin → Owner**.
-
-<a href="assets/scim-demo-expanded/09-admin-owner-role-mapping.png">
-  <img src="assets/scim-demo-expanded/09-admin-owner-role-mapping.png" alt="The Demo connection maps Admin to workspace Owner" width="720">
-</a>
-
-*This mapping grants Demo workspace administration, not instance administration.*
-
-In Entra, create the eight **Security** groups with **Assigned** membership.
-Add each person to the group in the opening table. Leave Microsoft administrative
-role assignment off.
-
-<a href="assets/scim-demo-expanded/01-entra-eight-groups.png">
-  <img src="assets/scim-demo-expanded/01-entra-eight-groups.png" alt="Entra lists the eight assigned security groups" width="720">
-</a>
-
-Create one enterprise application per connection. Copy its matching SCIM endpoint
-and bearer token privately, test the connection, then use **Sync only assigned
-users and groups**. Entra requires a reachable HTTPS endpoint.
-
-| Application | Assigned groups |
-| --- | --- |
-| Demo Workspace | Admin, Users, Super_Users, Codir, HR, Product |
-| HR Workspace | W_RH_view, W_RH_edit |
-| Executive Committee Workspace | Codir |
-
-Codir is assigned to two applications, so eight source groups produce nine
-AppFlowy workspace groups. A person in any assigned Demo group already receives
-Demo membership; they do not also need Users.
-
-<details>
-<summary>See the three application assignments</summary>
-
-<a href="assets/scim-demo-expanded/03-entra-demo-workspace-assignments.png">
-  <img src="assets/scim-demo-expanded/03-entra-demo-workspace-assignments.png" alt="Six groups assigned to the Demo application" width="720">
-</a>
-
-*Demo receives six groups.*
-
-<a href="assets/scim-demo-expanded/04-entra-hr-workspace-assignments.png">
-  <img src="assets/scim-demo-expanded/04-entra-hr-workspace-assignments.png" alt="W_RH_view and W_RH_edit assigned to the HR application" width="720">
-</a>
-
-*HR receives its viewer and editor groups.*
-
-<a href="assets/scim-demo-expanded/05-entra-executive-workspace-assignments.png">
-  <img src="assets/scim-demo-expanded/05-entra-executive-workspace-assignments.png" alt="Codir assigned to the Executive application" width="720">
-</a>
-
-*Executive receives Codir.*
-
-</details>
-
-Follow the [Entra attribute-mapping steps](ENTRA_SCIM_AUTO_SYNC.md), including
-group names and members. Enable the required Create, Update and Delete actions,
-then start provisioning.
-
-## 3. Check synchronization
-
-Open each connection's **SCIM groups** monitor in AppFlowy Admin. The baseline
-has **six Demo groups, two HR groups and one Executive group**, each with one
-eligible member. Compare the actual member with the opening table.
-
-Demo’s expanded baseline arrived through normal provisioning. The HR and
-Executive baselines were delivered with **Provision on demand**.
-
-<a href="assets/scim-demo-expanded/06-admin-demo-six-groups-synced.png">
-  <img src="assets/scim-demo-expanded/06-admin-demo-six-groups-synced.png" alt="Six Demo groups each show one eligible member and Synced" width="720">
-</a>
-
-**Synced** means AppFlowy applied the data received so far. A newer Entra change
-can still be waiting for delivery. **Refresh status** reads AppFlowy's state;
-**Retry sync** reapplies received data. Neither asks Entra to send pending changes.
-See [SCIM operations](SCIM_OPERATIONS.md) for errors and seat recovery.
-
-<details>
-<summary>See the HR and Executive sync monitors</summary>
-
-<a href="assets/scim-demo-expanded/07-admin-hr-two-groups-synced.png">
-  <img src="assets/scim-demo-expanded/07-admin-hr-two-groups-synced.png" alt="HR has two Synced groups with one eligible member each" width="720">
-</a>
-
-*HR has one viewer and one editor, in separate groups.*
-
-<a href="assets/scim-demo-expanded/08-admin-executive-group-synced.png">
-  <img src="assets/scim-demo-expanded/08-admin-executive-group-synced.png" alt="Executive has one Synced Codir group with one eligible member" width="720">
-</a>
-
-*Codir is also received by Executive, with Eve as its member.*
-
-</details>
+**No access** means that group gives the person no access. Another group, an invitation or a direct share can still grant access.
 
 ## 4. Set space access
 
-In each test space, open **Manage Space → General**, select **Custom**, then set
-**Space members → Can edit** and **Everyone else → Can view**. In **Members**, add
-these editor groups as ordinary Space members:
+Sync makes a group available in AppFlowy Web. To give it access to content, configure each space as its owner.
 
-| Workspace | Space | Editor groups |
+1. Open the space menu and choose **Manage Space → General → Custom**. For a new demo space, choose **Custom** when creating it.
+2. If you converted a Public space, check **Members** first. Existing workspace members can appear there as individual **Space members**. Remove individual space memberships for people who should only view, and check their direct page shares. Keep those people in the workspace.
+3. Set **Space members** to **Can edit** and **Everyone else** to **Can view**.
+4. In **Members**, find each editor group in the table and choose **Add**. Give it the **Space member** role. Other non-Guest workspace members can view through **Everyone else**. A Guest needs a separate page share.
+
+| Workspace | Space | Groups to add as editors |
 | --- | --- | --- |
-| Demo Workspace | General and Demo Intelligence | Admin, Super_Users |
-| Demo Workspace | Internal IT | Admin |
-| Demo Workspace | HR | Admin, HR |
-| Demo Workspace | Product | Admin, Product |
-| HR Workspace | General and Shared | W_RH_edit |
-| Executive Committee Workspace | General and Shared | Codir |
-
-Do not add viewer groups as Space members: that would give them Edit. Other
-members of the same workspace already receive View. People outside that
-workspace receive nothing from Everyone else.
-
-For existing spaces, review owners, direct members and page shares first.
-Public-to-Custom conversion can leave explicit members. Remove unintended demo
-grants; ownership or another grant can otherwise preserve access.
+| Shared | General and Demo Intelligence | Admin, Super_Users |
+| Shared | Internal IT | Admin |
+| Shared | HR | Admin, HR |
+| Shared | Product | Admin, Product |
+| HR | General and Shared | W_RH_edit |
+| Executive | General and Shared | Codir |
 
 <details>
-<summary>See the Custom policy and editor-group assignment</summary>
+<summary>See the Custom settings and the Super_Users group in General</summary>
 
 <a href="assets/scim-demo-expanded/19-web-custom-space-permissions.png">
   <img src="assets/scim-demo-expanded/19-web-custom-space-permissions.png" alt="General uses Custom access with Space members Can edit and everyone else in Demo Workspace Can view" width="720">
 </a>
 
-*This policy gives ordinary Space members Edit and other admitted workspace members View.*
-
 <a href="assets/scim-demo-expanded/20-web-super-users-space-grant.png">
   <img src="assets/scim-demo-expanded/20-web-super-users-space-grant.png" alt="Super_Users is assigned as an ordinary Space member in General" width="720">
 </a>
-
-*Super_Users receives Edit through the space’s member policy.*
 
 </details>
 
 ## 5. Verify access
 
-Test a document in every space as each person: **72 cases — 13 Edit, 23 View
-and 36 No access**. Confirm the setup owner can open each target first.
+Open a test page in each space as each of the eight people. Use the owner’s session to check what was actually saved. All **72 document checks** passed in October 2026.
 
-| Expected access | What to check |
-| --- | --- |
-| Edit | Save a unique note, reload, and confirm it independently from the owner session |
-| View | Try input and confirm saved content is unchanged |
-| No access | Open the direct page URL and confirm denial without document content |
+| Expected access | What to try | Verified |
+| --- | --- | --- |
+| Edit | Add a note, reload, then find it in the owner’s session. | 13 edits saved |
+| View | Try to add a note. Reopen the page as the owner and check that the attempted edit is absent. | 23 read-only pages |
+| No access | Open the direct page link. AppFlowy should show an access message and hide the page content. | 36 links denied |
 
-**All 72 Web checks passed:** 13 Edit, 23 View and 36 denied direct links.
-Independent saved-content reads confirmed all 13 editor notes were saved and
-none of the 23 attempted viewer notes were saved. API checks also confirmed
-workspace roles, group membership and configured space grants.
-
-Earlier test notes remain on these pages; use the person/group table for current access.
+The workspace roles, group memberships and space grants were also checked on the server. These tests covered document editing. Database changes and permission to create spaces are separate.
 
 <details>
-<summary>View access and denied direct links: Alice and Bob</summary>
+<summary>See Alice’s read-only page and Bob’s HR-only access</summary>
 
 <a href="assets/scim-demo-expanded/10-web-alice-general-view.png">
   <img src="assets/scim-demo-expanded/10-web-alice-general-view.png" alt="Alice views General Notes in Demo Workspace" width="720">
 </a>
 
-*Alice can read Demo pages but cannot save edits.*
-
 <a href="assets/scim-demo-expanded/11-web-bob-hr-view.png">
   <img src="assets/scim-demo-expanded/11-web-bob-hr-view.png" alt="Bob views General Notes in HR Workspace" width="720">
 </a>
-
-*Bob can read HR Workspace pages.*
 
 <a href="assets/scim-demo-expanded/12-web-bob-demo-denied.png">
   <img src="assets/scim-demo-expanded/12-web-bob-demo-denied.png" alt="Bob receives No access to this page when opening a Demo page directly" width="720">
 </a>
 
-*HR membership does not grant Demo access; a direct Demo page link is denied.*
-
 </details>
 
 <details>
-<summary>Edit access: Charlie, Farah, Hugo, Grace, Eve and Dana</summary>
+<summary>See a saved edit for each editor</summary>
+
+**Charlie** edited Demo Intelligence. **Farah** edited the HR space in Shared. **Hugo** edited Product.
 
 <a href="assets/scim-demo-expanded/13-web-charlie-editor.png">
   <img src="assets/scim-demo-expanded/13-web-charlie-editor.png" alt="Charlie opens his saved edit in Demo Intelligence" width="720">
 </a>
 
-*Charlie — Super_Users: edits General and Demo Intelligence; views the other Demo spaces.*
-
 <a href="assets/scim-demo-expanded/14-web-farah-hr-space-editor.png">
   <img src="assets/scim-demo-expanded/14-web-farah-hr-space-editor.png" alt="Farah opens her saved edit in the HR space inside Demo Workspace" width="720">
 </a>
-
-*Farah — HR: edits Demo’s HR space. This is separate from HR Workspace.*
 
 <a href="assets/scim-demo-expanded/15-web-hugo-product-editor.png">
   <img src="assets/scim-demo-expanded/15-web-hugo-product-editor.png" alt="Hugo opens his saved edit in Product" width="720">
 </a>
 
-*Hugo — Product: edits Product and views the other Demo spaces.*
+**Grace** edited in the HR workspace. **Eve** edited in Executive as a workspace Member. **Dana** could edit all five Shared spaces.
 
 <a href="assets/scim-demo-expanded/16-web-grace-hr-workspace-editor.png">
   <img src="assets/scim-demo-expanded/16-web-grace-hr-workspace-editor.png" alt="Grace opens her saved edit in HR Workspace Shared" width="720">
 </a>
 
-*Grace — W_RH_edit: edits both HR Workspace spaces, with no Demo membership.*
-
 <a href="assets/scim-demo-expanded/17-web-eve-executive-editor.png">
   <img src="assets/scim-demo-expanded/17-web-eve-executive-editor.png" alt="Eve opens her saved edit in Executive Committee Workspace" width="720">
 </a>
-
-*Eve — Codir: edits Executive pages while remaining a Member; views Demo pages.*
 
 <a href="assets/scim-demo-expanded/18-web-dana-admin-editor.png">
   <img src="assets/scim-demo-expanded/18-web-dana-admin-editor.png" alt="Dana opens her saved edit in Internal IT" width="720">
 </a>
 
-*Dana — Admin: edits all five configured Demo spaces. Workspace administration is a separate check.*
-
 </details>
-
-Check administration separately: Dana can administer Demo, ordinary Members
-cannot, and none of these people has instance administration. Document editing
-does not prove database or creation permissions.
 
 ## 6. Move Charlie to another group
 
-Charlie starts in **Super_Users**. Move him to **HR** without deleting his account:
+Charlie is moving from **Super_Users** to **HR**. Both groups are assigned to Shared. Add the new group first so Charlie keeps his workspace membership throughout the move.
 
-1. In Entra, add Charlie to **HR** and deliver that addition.
-2. Confirm his new membership is applied, then remove him from **Super_Users**.
-3. Deliver the removal and check AppFlowy's group monitor.
-4. Open the same pages as Charlie and compare access below.
+1. Add Charlie to **HR** in Entra. Let the scheduled job send the change, then confirm Charlie appears in the HR group in AppFlowy. He is still in the Shared workspace.
+2. Remove Charlie from **Super_Users** in Entra. After the next scheduled delivery, AppFlowy should show **HR** with two members and **Super_Users** with zero, both **Synced**. The October permission test used **Provision on demand** to deliver these two changes. [Separate scheduled group-move test](ENTRA_SCIM_AUTO_SYNC.md#recorded-result-of-the-scheduled-move)
+3. Open a fresh browser session as Charlie and check the same pages.
 
-For this run, both changes were delivered with **Entra → Provision on demand**.
-The result demonstrates the access change after SCIM delivery; it is not a new
-scheduled-cycle timing test.
+| Where Charlie opens a page | Before the move | After the move |
+| --- | --- | --- |
+| General and Demo Intelligence in Shared | Edit | View |
+| HR space in Shared | View | Edit |
+| Internal IT and Product in Shared | View | View |
+| HR and Executive workspaces | No access | No access |
+
+Charlie kept his account, workspace membership and earlier notes. All nine page checks passed. His new HR note saved successfully.
 
 <details>
-<summary>See the source group changes</summary>
+<summary>See the group change in Entra and AppFlowy Admin</summary>
 
 <a href="assets/scim-demo-expanded/21-entra-charlie-added-to-hr.png">
   <img src="assets/scim-demo-expanded/21-entra-charlie-added-to-hr.png" alt="HR contains Charlie and Farah after Charlie is added" width="720">
 </a>
 
-*Add Charlie to HR before removing his old assignment.*
-
 <a href="assets/scim-demo-expanded/22-entra-charlie-removed-from-super-users.png">
   <img src="assets/scim-demo-expanded/22-entra-charlie-removed-from-super-users.png" alt="Super_Users has no members after Charlie is removed" width="720">
 </a>
-
-*The source removal leaves Charlie in HR, still assigned to the Demo application.*
-
-</details>
 
 <a href="assets/scim-demo-expanded/23-admin-charlie-move-synced.png">
   <img src="assets/scim-demo-expanded/23-admin-charlie-move-synced.png" alt="AppFlowy shows HR with two members and Super_Users with zero, both Synced" width="720">
 </a>
 
-*The received groups match the move: HR has Charlie and Farah; Super_Users is empty.*
-
-| Charlie's access | Before: Super_Users | After: HR |
-| --- | --- | --- |
-| General and Demo Intelligence | Edit | View |
-| HR space inside Demo Workspace | View | Edit |
-| Internal IT and Product | View | View |
-| HR Workspace and Executive Committee Workspace | No access | No access |
-
-All nine fresh-session checks passed after the move. Charlie kept the same
-account and workspace membership. His previous notes remained, and his new HR
-edit was saved. No user was deleted or recreated.
+</details>
 
 <details>
-<summary>See Charlie's access after the move</summary>
+<summary>See Charlie’s old note and his new HR edit</summary>
 
 <a href="assets/scim-demo-expanded/24-web-charlie-after-move-view.png">
   <img src="assets/scim-demo-expanded/24-web-charlie-after-move-view.png" alt="Charlie views Demo Intelligence after losing Super_Users membership" width="720">
 </a>
 
-*His earlier note remains. Fresh-session input and saved-content checks confirmed View access.*
-
 <a href="assets/scim-demo-expanded/25-web-charlie-after-move-hr-edit.png">
   <img src="assets/scim-demo-expanded/25-web-charlie-after-move-hr-edit.png" alt="Charlie opens his saved HR note after joining HR" width="720">
 </a>
 
-*Charlie can now edit the HR space inside Demo Workspace.*
-
 </details>
 
-**Client limitation:** an already-open editor still allowed local typing after
-access was reduced, and that text could remain after reloading the tab. Independent
-server reads confirmed the forbidden text was not saved. A fresh isolated session
-showed the correct read-only content. Reloading an old tab alone is therefore
-not enough to verify that access has refreshed.
+**Use a fresh session to test a downgrade.** An already-open editor could still show locally typed text, even after reloading. The owner’s session and server checks confirmed that those edits never saved.
 
-To restore the example, add Charlie back to Super_Users and verify delivery
-before removing HR. We completed this restoration: Charlie's nine access checks
-passed again, all nine workspace groups returned to one member each, and seat
-usage stayed at 9/10. His HR note remained after he lost HR editing access.
+To undo the move, add Charlie back to **Super_Users**, verify delivery, then remove him from **HR**. All nine checks passed again. His HR note remained and seat usage stayed at **9 of 10** in the October test.
 
 <details>
-<summary>See the restored baseline</summary>
+<summary>See the restored memberships</summary>
 
 <a href="assets/scim-demo-expanded/26-admin-baseline-restored.png">
   <img src="assets/scim-demo-expanded/26-admin-baseline-restored.png" alt="Demo's six groups are restored to one eligible member each and Synced" width="720">
 </a>
 
-*HR returns to Farah only; Super_Users returns to Charlie only. The other groups are unchanged.*
-
 </details>
 
-The [October 11 record](assets/scim-demo/CAPTURE_NOTES.md) separately covers a
-scheduled group move, HR viewer/editor changes, workspace offboarding, Owner
-role demotion, and group creation, renaming and deletion using Alice and Bob.
-Those are earlier results, not additional tests with these eight personas.
+The [October 11 test record](assets/scim-demo/CAPTURE_NOTES.md) also shows a scheduled group move, group creation, renaming and deletion, HR viewer/editor changes, workspace removal and Owner demotion.
 
 ## Current limitations
 
-| Requirement | Current limitation |
+| If you need this | What the tested setup allows |
 | --- | --- |
-| Different groups get View/Edit while everyone else is denied | Ordinary Space members share one level; this recipe lets other admitted workspace members View |
-| Edit pages but forbid space creation, or let only selected groups create spaces | The inspected clients cannot enforce the requested per-person/group creation rules |
-| Only selected people create workspaces | Requires implementation |
-| Automatic access to all future spaces | Explicit grants do not provide a future-space policy |
-| Owner can open every Private space | Workspace Owner has no blanket Private-space bypass |
-| No access overrides another group's grant | This example uses absence of a grant, not an overriding deny |
-| Immediately refresh a previously open editor after revocation | Old local state can remain editable; the fresh-session and saved-content checks above are required |
+| Some groups edit, some groups view, and everyone else is denied in the same space | Ordinary members of a Custom space share one permission level. This example lets the editor groups edit and other non-Guest workspace members view. |
+| Only selected groups can create spaces or workspaces | The tested clients cannot reserve workspace creation for Admin or space creation for Admin and W_RH_edit. The View and Edit checks above cover existing documents. |
+| Admin automatically edits every existing and future space | Grant access on each shared space. Workspace Owner alone gives no blanket access to Private spaces. Promotion and demotion leave explicit ownership of existing Custom spaces in place. |
+| A group blocks access granted elsewhere | Leaving a group removes the access provided by that group. Other memberships or direct page shares can still give access. |
 
-Promotion to workspace Owner does not automatically add ownership of existing
-Custom spaces. Demotion does not remove separately assigned space ownership.
-License activation here is not proof of automatic recovery from an earlier seat
-failure. See the [capture notes](assets/scim-demo-expanded/CAPTURE_NOTES.md) for
-build provenance and the exact evidence collected.
+The December recordings and the December 11, 2026 group and membership checks used Cloud, Worker and Search **0.22.8**, Admin **0.22.4** and Web **0.22.5**. The 72 document-permission checks and Charlie’s move ran on a separate October local build. [October test details](assets/scim-demo-expanded/CAPTURE_NOTES.md)
+
+## Quick reference
+
+### Directory and provisioning
+
+| Term | Meaning in this guide |
+| --- | --- |
+| Microsoft Entra ID / tenant | Entra ID is Microsoft’s directory of users, groups and apps. A tenant is one organization’s directory. **Single-tenant** limits sign-in to accounts in that directory. |
+| Security group / direct member | A set of people you can assign together. With **Assigned** membership, you choose the people. A direct member is added to the group itself. |
+| Enterprise app / app registration | In **Enterprise apps**, you assign groups and configure provisioning. In **App registrations**, you configure Microsoft sign-in. The sign-in app appears in both places. **Non-gallery** means you create the app without a preset. |
+| SCIM / provisioning | SCIM stands for *System for Cross-domain Identity Management*. Entra uses it to create and update AppFlowy users, groups and memberships. |
+| SCIM connection / Tenant URL / secret token | A connection links Entra to one AppFlowy workspace. The Tenant URL is AppFlowy’s web address for SCIM. The secret or bearer token authenticates the connection and selects its workspace. |
+| Mappings / provisioning scope | Mappings choose which details Entra sends, such as a group’s name or members. Scope chooses which people and groups it sends. |
+| Scheduled sync / Provision on demand | Entra sends changes automatically on a schedule. **Provision on demand** sends the selected user or group now. |
+| Synced / Refresh status / Retry sync | **Synced** means the group name and eligible members match the latest data AppFlowy received. **Refresh status** checks that comparison. **Retry sync** reapplies data already received. |
+
+### Microsoft sign-in
+
+| Term | Meaning in this guide |
+| --- | --- |
+| OIDC / OAuth | OpenID Connect (OIDC) uses OAuth to let Microsoft verify who is signing in. In AppFlowy’s **OIDC / OAuth** menu, this demo uses **OIDC**. |
+| Client ID / client secret | The ID identifies the sign-in app. The secret proves to Microsoft that AppFlowy is using that registration. Entra gives you a **Value** to copy. |
+| Redirect URI / issuer | The redirect URI is where Microsoft sends the browser back to AppFlowy. The issuer is the Microsoft address for the tenant that verifies the sign-in. |
+| ID token / claim | The ID token is Microsoft’s signed confirmation of who signed in. A claim is a detail it contains, such as the person’s email. |
+| Scopes / delegated permissions / admin consent | Scopes such as `openid`, `profile` and `email` say what the sign-in app requests for a user. Entra lists these under **Microsoft Graph → Delegated permissions**. Admin consent approves the requested permissions for the organization. |
+| MFA | Multifactor authentication, an extra identity check during sign-in, such as a prompt in Microsoft Authenticator. |
+
+### Which role means what?
+
+| Term | Meaning in AppFlowy |
+| --- | --- |
+| Workspace / space | A workspace has its own members and roles. A space groups pages inside that workspace and can have its own access settings. |
+| Entra application User / AppFlowy workspace role | An Entra app assignment puts a person in scope. In AppFlowy, a **Member** belongs to the workspace and an **Owner** can administer it. An **instance administrator** manages the self-hosted installation. |
+| Group role mapping | A rule in AppFlowy Admin that gives a synced group a workspace role, such as Admin → Owner in Shared. |
+| Custom / Space members / Everyone else | In a Custom space, one setting applies to all ordinary space members, including people added through groups. **Everyone else** applies to other non-Guest workspace members. Space owners have **Full access**. |
+| Seat / P1 or P2 | A seat is capacity for a user on the AppFlowy license. P1 and P2 are Microsoft Entra license plans. |
