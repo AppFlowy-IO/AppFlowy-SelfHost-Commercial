@@ -2,7 +2,7 @@
 
 [Documentation](README.md)
 
-Without a license, a fresh `appflowy_cloud` container contacts only the other services of your deployment, at startup and while idle. A connection to a host outside your network starts only when someone uses a feature that needs one or an administrator sets up a provider, and installing a commercial license adds regular check-ins with the license issuer.
+Without a license, a fresh `appflowy_cloud` container contacts only the other services of your deployment, at startup and while idle. A connection to a host outside your network starts only when someone uses a feature that needs one or an administrator sets up a provider, and installing a commercial license adds regular check-ins with the license issuer, unless the license [turns them off](#a-license-that-turns-outbound-connections-off).
 
 This guide covers Cloud and the other containers of the Compose deployment: what starts each connection, where it goes and how to keep it off. It describes self-hosted release 0.22.1, whose server images are tagged `0.22.1`. To check your Cloud image, run `docker compose images appflowy_cloud` in your Compose directory. Images `0.22.0` and earlier make more of these connections by default; see [releases before 0.22.1](#releases-before-0221).
 
@@ -45,7 +45,27 @@ Self-hosted Cloud never sends mobile push notifications through Firebase, even w
 
 **Usage reports.** Within 30 minutes of a valid license being installed, Cloud enrolls the installation with the issuer, using the signed license and proof of the installation’s identity. An enrolled installation reports right after enrolling and then every 24 hours, even when nobody signs in. Reporting continues after the license expires or is removed. Each report holds the installation ID, configured host, machine hostname, server version, collection time and status, the counts of regular users, guests and system administrators when available, and a copy of the installed license.
 
-Without a license or an earlier enrollment, Cloud makes no license checks or usage reports. Neither has a switch.
+Without a license or an earlier enrollment, Cloud makes no license checks or usage reports. Neither has a switch. On a licensed server, only a license that turns outbound connections off stops them.
+
+### A license that turns outbound connections off
+
+If your network allows no connection to AppFlowy, [contact AppFlowy enterprise support](https://appflowy.com/contact). AppFlowy can issue a license that turns off the connections of this section. It is issued for one server and installed from its text: [License Q&A](LICENSE_QA.md#5-can-i-activate-a-license-without-internet-access) has the steps. Enterprise support tells you which release it needs. In such a release, Admin’s **Upgrade Plan** page has an **Install license from text** button.
+
+With such a license:
+
+- **Installing it** sends nothing. Cloud checks the signature, and the installation ID the license was issued for, on your server. It binds nothing with the issuer and looks up no public address.
+- **License checks** never run. Cloud doesn’t verify or refresh the license with the issuer.
+- **Usage reports** are off. Cloud doesn’t enroll the installation and sends no report. If the installation enrolled under an earlier license, its reporting ends when this license is installed, and it doesn’t resume if the license is removed. A report that was already being sent at that moment can still complete.
+- **Billing pages in Admin** reach nobody. Cloud refuses the `/api/commercial/billing/` routes before it builds a request.
+
+These connections stay off after the license expires, for as long as it is installed. To renew or change the license, you install a new license text from enterprise support, and nothing is sent from your server.
+
+The license turns off only the connections of this section. The features in the table above keep their own switches.
+
+Two cases need care:
+
+- **Before the license is installed,** the Billing pages work as described above, so opening Upgrade Plan can make your server contact AppFlowy Billing. Behind a firewall that blocks `beta.appflowy.cloud`, those requests fail and **Install license from text** works all the same.
+- **After a restore,** Cloud has the license that the backup holds, or none. Check Upgrade Plan, and install the license text again if it doesn’t show the license: an earlier license without this term brings its connections back with it.
 
 ## Services on your deployment network
 
@@ -104,6 +124,7 @@ Start with the container that opened the connection. Your firewall may also reco
 
 - **GitHub from `appflowy_cloud`.** Automatic updates are on in **Admin → Desktop updates**, or a member uses a connected GitHub account. If the connection came from a user’s computer, the desktop app may be checking its own update feed or downloading an installer. Desktop `0.14.0` is one version that reads its feed directly from GitHub. [Desktop 0.14.0 update feed](https://github.com/AppFlowy-IO/AppFlowy/blob/5cf3a365dec0d59f64bad1ee4bb1050471a39b93/frontend/appflowy_flutter/lib/startup/tasks/auto_update_task.dart#L20-L21)
 - **`beta.appflowy.cloud` from a server without a license.** Someone opened Admin’s license or upgrade pages, or another client called `/api/commercial/billing/`. See [billing pages in Admin](#when-does-cloud-contact-appflowy-about-a-license).
+- **`beta.appflowy.cloud` from a server whose license turns outbound connections off.** Check that Upgrade Plan still shows the license with **Outbound connection off**. Without an installed license, the Billing pages reach AppFlowy again when someone opens them.
 - **`dl.min.io` when the deployment starts.** MinIO checked for updates because it runs without `MINIO_UPDATE=off`, for example from an older Compose file.
 - **GitHub, Pixabay or Medium from a user’s computer after an email.** AppFlowy’s emails load their images from `raw.githubusercontent.com`. Access request and workspace invitation emails can show default icons from `cdn.pixabay.com` and `miro.medium.com`, and guest invitations from `cdn.pixabay.com`. The recipient’s mail app fetches them, not your server.
 - **A mail relay or AI provider while everyone is idle.** Check whether an administrator opened Admin’s health page. While mail and AI are on, it tests the mail relay and sends the words `health check` to the configured embedding model. Search may also still be indexing queued changes, and the Worker emails export and import results when a job ends. Docker’s scheduled health check only reads `/api/health` at `127.0.0.1:8000`, which contacts nothing.

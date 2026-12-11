@@ -81,7 +81,8 @@ A license belongs to your billing account. It sets:
      it is applied without a click.
 4. Check that the plan card shows **Installed**.
 
-You never paste or upload the license itself.
+You never paste or upload the license itself. The one exception is a license for a server
+without internet access: see [question 5](#5-can-i-activate-a-license-without-internet-access).
 
 ### 4. What happens during activation?
 
@@ -93,11 +94,35 @@ many installations as it allows.
 
 ### 5. Can I activate a license without internet access?
 
-Not yet. We are working on support for servers with no outbound connection.
+Yes, with a license that turns outbound connections off. To get one,
+[contact AppFlowy enterprise support](https://appflowy.com/contact).
 
-For now, to activate, your server (the `appflowy_cloud` container) must reach
-`beta.appflowy.cloud` over HTTPS (port 443). Your browser only talks to your own server, except
-for the Stripe page when you buy a plan.
+Every other license needs the connection: to activate it and to check it later, your server (the
+`appflowy_cloud` container) must reach `beta.appflowy.cloud` over HTTPS (port 443). Your browser
+only talks to your own server, except for the Stripe page when you buy a plan.
+
+A license that turns outbound connections off is issued for one server, and you install it from
+its text. Your server then never contacts AppFlowy about the license: not to activate it, not to
+check it, and not to report usage.
+
+1. Open the Admin console and go to **Upgrade Plan**. You do not need to sign in to Billing. On a
+   server that cannot reach AppFlowy, the page says that AppFlowy billing is currently
+   unavailable, which is expected.
+2. Click **Install license from text** and copy **This server's installation ID**. If the button
+   is missing, your release does not support these licenses yet: enterprise support tells you
+   which release to install.
+
+   <img src="assets/license-qa/install-license-from-text.png" alt="Install license from text dialog with this server's installation ID above the License box" width="512">
+
+3. Send the installation ID to enterprise support. They send back a license text issued for it.
+4. Paste the license text into **License** and click **Install license**. Your server checks the
+   license itself and sends nothing.
+5. Check that **Upgrade Plan** shows **Installed license** with **Outbound connection off**.
+
+   <img src="assets/license-qa/installed-license-outbound-off.png" alt="Upgrade Plan showing the installed license with the Outbound connection off badge" width="720">
+
+Keep the license text in a safe place. You can install it again on the same server, for example
+after a [restore](#8-does-the-license-survive-a-restore).
 
 [Outbound connections](OUTBOUND_CONNECTIONS.md) lists every connection the server makes to other
 hosts and how to keep it off.
@@ -124,6 +149,10 @@ Yes. You do not need a new license after a [restore](BACKUP.md#restore-the-serve
 restore has finished, open **Upgrade Plan**. If the plan card does not show **Installed**, click
 **Apply License**.
 
+With a license that turns outbound connections off, install the same license text again if
+**Upgrade Plan** does not show it after the restore, for example because the backup is older than
+the license.
+
 ### 9. I run several Cloud replicas. Is that several installations?
 
 No. The replicas of one deployment count as one installation.
@@ -134,12 +163,20 @@ A second server is a separate installation, and a license can be used on a limit
 installations. If activation is refused because the license is already in use elsewhere,
 [contact AppFlowy](https://appflowy.com/contact).
 
+A license that turns outbound connections off is issued for one installation ID, so a second
+server needs a license text of its own. Send its installation ID to enterprise support.
+
 ### 11. What if I have to change the server address, the bucket or the JWT secret?
 
 [Contact AppFlowy](https://appflowy.com/contact) before you change `APPFLOWY_BASE_URL`, move to a
 different storage bucket, or change `GOTRUE_JWT_SECRET`. Such a change can disconnect the server
 from its license: it may fall back to the Community limits, and activating the license again may
 fail.
+
+A license that turns outbound connections off is issued for the installation ID of this server.
+When such a change gives the server a new installation ID, the server removes the license.
+Either go back to the earlier settings and install the same license text again, or ask enterprise
+support for a license text issued for the new ID.
 
 ## Renewal and expiry
 
@@ -151,11 +188,19 @@ deleted. For sign-in and SCIM, see
 
 After you renew, the limits of your plan come back automatically.
 
+A license that turns outbound connections off keeps its limits and features for 90 days after its
+expiry date, and **Upgrade Plan** shows both dates during that time. Install the renewed license
+text before the 90 days end. After that, the Community limits apply until you install it.
+
 ### 13. How do I apply a renewal or a seat change right away?
 
 Open **Upgrade Plan**. When AppFlowy Billing has a newer license for this server, a
 **License update available** notice appears. Click **Apply License**. If you do nothing, it is
 applied automatically later.
+
+With a license that turns outbound connections off, nothing is applied automatically. After a
+renewal or a seat change, enterprise support sends you a new license text. Install it with
+**Install license from text**, as in [question 5](#5-can-i-activate-a-license-without-internet-access).
 
 ## Seats
 
@@ -172,7 +217,8 @@ The **Users** page of the Admin console shows **User Seats**, with the seats tak
 
 Adding a new person is refused with a seat limit or guest limit message. People who already have a
 seat can still create and join other workspaces. To add people, add seats or change your plan in
-**Upgrade Plan**.
+**Upgrade Plan**. With a license that turns outbound connections off, ask enterprise support
+instead ([question 13](#13-how-do-i-apply-a-renewal-or-a-seat-change-right-away)).
 
 ## Troubleshooting
 
@@ -185,11 +231,19 @@ again. If it still fails, collect the license lines of the server log and send t
 docker compose logs --since 30m --timestamps --no-color appflowy_cloud | grep 'bind_license'
 ```
 
+A license that turns outbound connections off needs no connection, and the message says why it
+was refused. Most often it was issued for another server: the message then names both
+installation IDs. Send the ID of this server to enterprise support and install the license text
+issued for it.
+
 ### 17. Upgrade Plan shows "AppFlowy billing is currently unavailable"
 
 The page reaches AppFlowy Billing through your server. Check that the `appflowy_cloud` container
 can reach `beta.appflowy.cloud`, and that `APPFLOWY_COMMERCIAL_BILLING_ENABLED` is on in
 **Admin → Environment**.
+
+On a server that is meant to have no connection to AppFlowy, the notice is expected until its
+license is installed. **Install license from text** works without AppFlowy Billing.
 
 ### 18. AI still asks for a license
 
@@ -200,3 +254,6 @@ Check that your plan includes AI, and that `AI_APPFLOWY_HOST` equals `APPFLOWY_B
 
 On **Upgrade Plan**, open the Help menu and click **Copy license diagnostics**. Send the result,
 with the log lines above, when you [contact AppFlowy](https://appflowy.com/contact).
+
+With a license that turns outbound connections off, send the **License ID** and the installation
+ID that **Upgrade Plan** shows, with the log lines above.
