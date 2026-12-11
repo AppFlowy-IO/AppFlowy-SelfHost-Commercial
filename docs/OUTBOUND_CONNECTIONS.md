@@ -55,7 +55,7 @@ With such a license:
 
 - **Installing it** sends nothing. Cloud checks the signature, and the installation ID the license was issued for, on your server. It binds nothing with the issuer and looks up no public address.
 - **License checks** never run. Cloud doesn’t verify or refresh the license with the issuer.
-- **Usage reports** are off. Cloud doesn’t enroll the installation and sends no report. If the installation enrolled under an earlier license, its reporting ends when this license is installed, and it doesn’t resume if the license is removed. A report that was already being sent at that moment can still complete.
+- **Usage reports** are off. Cloud doesn’t enroll the installation and sends no report. If the installation enrolled under an earlier license, its reporting ends when this license is installed, and it doesn’t resume if the license is removed. A report that Cloud had already started at that moment can still be sent.
 - **Billing pages in Admin** reach nobody. Cloud refuses the `/api/commercial/billing/` routes before it builds a request.
 
 These connections stay off after the license expires, for as long as it is installed. To renew or change the license, you install a new license text from enterprise support, and nothing is sent from your server.
