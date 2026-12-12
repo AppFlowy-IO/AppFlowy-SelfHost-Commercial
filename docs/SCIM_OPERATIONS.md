@@ -9,6 +9,7 @@ For setup with screenshots and videos, choose [Entra](ENTRA_SCIM_AUTO_SYNC.md),
 
 ## In this guide
 
+- [Upgrade before sharing a workspace](#upgrade-before-sharing-a-workspace)
 - [Understand roles and permissions](#understand-roles-and-permissions)
 - [Enable managed names and direct roles](#enable-managed-names-and-direct-roles)
 - [Supported attributes and limits](#supported-attributes-and-limits)
@@ -17,6 +18,16 @@ For setup with screenshots and videos, choose [Entra](ENTRA_SCIM_AUTO_SYNC.md),
 - [Check sync status](#check-sync-status)
 - [Recover when seats are full](#recover-when-seats-are-full)
 - [Verify changes safely](#verify-changes-safely)
+
+## Upgrade before sharing a workspace
+
+If you're upgrading from a release that allowed one connection per workspace, keep Cloud and Worker on compatible versions across all replicas.
+
+1. Pause provisioning in your identity providers and pause local membership changes. Wait for pending syncs to finish. Take a verified database backup that includes Cloud and authentication data.
+2. Stop the old Cloud and Worker instances. Upgrade all replicas and Admin together. Check an existing member's role and groups before resuming provisioning.
+3. Follow the [two-connection example](SCIM_DEMO.md#7-connect-two-apps-to-one-workspace). Confirm the new directory has granted access before withdrawing an old assignment.
+
+If you need to roll back after the upgrade has written new provisioning data, stop writes and restore the matching pre-upgrade database backup and images together. Reconcile later changes with your directories before restarting sync. Removing the second connection alone cannot restore the earlier membership state.
 
 ## Understand roles and permissions
 
@@ -99,15 +110,15 @@ configured policies, not a per-user sync result. [Capture details](assets/scim-m
 
 The name preference is `displayName`, then `name.formatted`, then the joined
 `name.givenName` and `name.familyName`. Removing all name values clears the managed
-workspace override and falls back to the personal profile. This policy never
-changes the global personal name or another workspace's profile.
+workspace override and falls back to the personal profile. If several connections
+sync names, the oldest connection with a nonempty eligible name takes precedence.
+This policy never changes the personal profile or another workspace's profile.
 
 SCIM keeps the full `displayName` and structured `name` in its stored data and
 responses. Only the selected workspace display name is shortened to fit the
 72-byte UTF-8 limit, without splitting a character. This limit can mean fewer
 than 72 characters for some languages. A long directory name does not prevent
-provisioning or offboarding: deactivating the user still removes their managed
-workspace access.
+provisioning or offboarding. Deactivation still withdraws that directory's grant.
 
 Users can still edit their workspace profile locally. A later directory update
 or reconciliation can overwrite a local name edit while this policy is enabled.
@@ -199,13 +210,15 @@ for the workspace-group grants used in these demonstrations.
 
 ## Distinguish removal, deactivation, and deletion
 
+When two connections grant the same person access to a workspace, removing one assignment withdraws that source's groups and recalculates the role. The strongest remaining role applies in the order **Owner → Member → Guest**, subject to any manual role limit. Access from the other connection and direct shares can remain. **Workspace offboarding starts when the last connection granting access withdraws it.** Pausing sync or rotating a token keeps existing grants in place.
+
 | Operation received by AppFlowy | Result | Retained state |
 | --- | --- | --- |
 | Remove a member from a group | Removes that group's membership and recalculates roles/access | User account, documents, and unrelated access grants |
 | Delete a group | Removes the synced workspace group and its grants | User accounts and documents; unrelated access remains |
-| Set a user to `active:false` | Removes access to this workspace | Account, content, and SCIM identity for reactivation |
+| Set a user to `active:false` | Withdraws this connection’s grant | Account, content, and SCIM identity for reactivation |
 | Set the same SCIM user to `active:true` | Reuses the identity, subject to role and licensed capacity | Current received directory memberships determine restored group access |
-| Delete a SCIM user | Removes the directory resource and workspace access | AppFlowy account and content; the old SCIM resource ID returns `404` |
+| Delete a SCIM user | Removes this connection’s directory record and grant | AppFlowy account and content; the old SCIM resource ID returns `404` |
 
 Reactivation does not restore every old direct share, manually assigned group,
 or space ownership. Review those grants separately. If the account belongs to
@@ -263,7 +276,8 @@ and the [retry walkthrough](AUTHENTIK_AUTO_SYNC.md#f-recover-a-group-with-retry-
 ## Recover when seats are full
 
 The server accepts an eligible activation that is waiting for capacity without
-granting workspace access. Admin shows the waiting count. Apply the upgraded
+granting new access. A person who already has access through another connection
+keeps that access while waiting. Admin shows the waiting count. Apply the upgraded
 license or release capacity, then wait for the background retry to apply the
 latest directory state. There is no need to delete and recreate the user.
 
