@@ -491,7 +491,9 @@ To check access as Jamie, first allow Jamie to use your [sign-in app](#sign-in-w
 
 **Monitoring** tells you whether Entra ran the provisioning job. **Automatic renewal** lets Entra request short-lived SCIM tokens. You can use either feature independently. Neither changes how people sign in.
 
-The recordings use Cloud `0.22.11_test` and Admin `0.22.6`. To follow along, create a workspace called **SCIM Lab**. Follow [step 2](#2-connect-entra) with one connection named **SCIM Lab** and one enterprise app named **AppFlowy SCIM Lab**. Assign just **SCIM Lab Editors**, a group with one direct member. Leave the new job paused until the reader is ready. If your job already runs, keep it running.
+This walkthrough targets **AppFlowy Cloud 0.22.12** and **Admin 0.22.6**. In **AppFlowy Admin → Authentication → SCIM Provisioning**, look for **Microsoft Entra** under the connection name.
+
+To follow along, create a workspace called **SCIM Lab**. Follow [step 2](#2-connect-entra) with one connection named **SCIM Lab** and one enterprise app named **AppFlowy SCIM Lab**. Assign just **SCIM Lab Editors**, a group with one direct member. Leave the new job paused until the reader is ready. If your job already runs, keep it running.
 
 ### Monitor provisioning
 
@@ -501,7 +503,7 @@ The recordings use Cloud `0.22.11_test` and Admin `0.22.6`. To follow along, cre
 [![Grant the Graph reader permission to check job health](assets/scim-demo-lab/scim-lab-graph-reader.webp)](assets/scim-demo-lab/scim-lab-graph-reader.mp4?raw=1)
 
 3. In the reader app, open **Certificates & secrets → New client secret**. Store the **Value** in a secret manager. Ask your server operator to [configure Cloud](ENTRA_SCIM_OPERATIONS.md#3-configure-cloud) with the two job identifiers, the reader’s tenant ID, client ID and secret, and the SCIM Lab connection ID. Include only the `monitor` block and leave `compare_assignments` set to `false`.
-4. In **AppFlowy Admin → Authentication → SCIM Provisioning**, select **Microsoft Entra** under **SCIM Lab**. For a new job, expect **Paused**. In Entra, select **Start provisioning** and wait for the first cycle to finish.
+4. In AppFlowy Admin, select **Microsoft Entra** under **SCIM Lab**. For a new job, expect **Paused**. In Entra, select **Start provisioning** and wait for the first cycle to finish.
 5. Cloud checks Graph about every five minutes. Reopen **Microsoft Entra** and check for **Active** and **Succeeded**. Select the **SCIM groups** count to verify **Synced** and **1 / 1 eligible**. In **AppFlowy Web → Settings → People → Groups**, confirm that **SCIM Lab Editors** has one member.
 
 [![Follow a paused job through the first sync, then check the group in Admin and AppFlowy Web](assets/scim-demo-lab/scim-lab-job-health.webp)](assets/scim-demo-lab/scim-lab-job-health.mp4?raw=1)

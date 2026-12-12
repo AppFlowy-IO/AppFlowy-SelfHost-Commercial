@@ -2,7 +2,7 @@
 
 [SCIM setup](SCIM.md) / [Connect Microsoft Entra](ENTRA_SCIM_AUTO_SYNC.md) / Entra operations
 
-> **Unreleased.** Use a Cloud and Admin build that includes these features. Keep your current authentication method until you can open **SCIM Provisioning → Microsoft Entra** on the connection.
+This guide targets **AppFlowy Cloud 0.22.12** and **Admin 0.22.6**. Before changing authentication, open **SCIM Provisioning → Microsoft Entra** on the connection and [check which methods Entra offers](SCIM_DEMO.md#renew-scim-access-automatically).
 
 Start with a [working Entra connection](ENTRA_SCIM_AUTO_SYNC.md). Choose either feature or both. Neither changes user sign-in, role mappings or workspace membership.
 
