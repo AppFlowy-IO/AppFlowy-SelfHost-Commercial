@@ -49,7 +49,7 @@ http { access_log off; server { listen 8000; add_header X-Request-ID $http_x_req
         (directory / 'probe.yml').write_text('''services:
   nginx:
     ports: !override ["127.0.0.1::80"]
-    networks: !override [default]
+    networks: !override [default, public_ingress]
   gotrue:
     environment:
       GOTRUE_ADMIN_EMAIL: fixture-admin@example.org

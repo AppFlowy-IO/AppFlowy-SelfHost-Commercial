@@ -51,6 +51,8 @@ spec:
             - name: http
               containerPort: {{ $search.service.port }}
           env:
+            - name: APPFLOWY_OUTBOUND_OFF
+              value: {{ .Values.global.outboundOff | quote }}
             {{- include "appflowy.backup.redisSelection" . | nindent 12 }}
             - name: RUST_LOG
               value: {{ $search.config.rustLog | quote }}

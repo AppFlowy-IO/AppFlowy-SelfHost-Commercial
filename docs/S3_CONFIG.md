@@ -2,6 +2,11 @@
 
 [Documentation](README.md)
 
+The default deployment uses the bundled MinIO. Before choosing an external endpoint
+or AWS credentials, review the [network requirements](OUTBOUND_CONNECTIONS.md#choose-the-network-before-starting).
+An offline installation needs private, reachable storage, including the bucket used for its
+installation identity.
+
 AppFlowy keeps uploaded files, imports, exports, and part of the page and database content in one
 S3 bucket; the rest is in PostgreSQL. Cloud, Worker, Search, MCP, AI, and Backup all use that
 bucket with the same credentials. The default `.env` uses the bundled MinIO, so a new installation

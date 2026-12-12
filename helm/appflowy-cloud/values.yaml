@@ -8,6 +8,9 @@
 # Global Configuration
 # -----------------------------------------------------------------------------
 global:
+  # A signed outbound_off license restricts AppFlowy even with the default false.
+  # Set true to isolate pods from first boot. Use local storage and a CNI that enforces egress.
+  outboundOff: false
   # Domain configuration
   domain: "localhost"
   scheme: "http"
@@ -97,6 +100,9 @@ postgresql:
     postgresPassword: "password"  # MUST be set
     database: postgres
   primary:
+    # The bundled data services need no unrestricted external network.
+    networkPolicy:
+      allowExternalEgress: false
     # pgvector uses the official PostgreSQL entrypoint, not Bitnami scripts.
     # Preserve the existing chart PVC layout while using the image's postgres UID.
     podSecurityContext:
@@ -140,6 +146,8 @@ postgresql:
 # https://github.com/bitnami/charts/tree/main/bitnami/redis
 redis:
   enabled: true
+  networkPolicy:
+    allowExternalEgress: false
   image:
     tag: latest
   architecture: standalone
@@ -162,6 +170,8 @@ redis:
 # https://github.com/bitnami/charts/tree/main/bitnami/minio
 minio:
   enabled: true
+  networkPolicy:
+    allowExternalEgress: false
   image:
     repository: appflowyinc/minio
     tag: "RELEASE.2025-09-07T16-13-09Z"

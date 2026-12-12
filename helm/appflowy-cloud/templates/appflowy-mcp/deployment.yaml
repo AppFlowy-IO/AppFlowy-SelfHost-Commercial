@@ -55,6 +55,8 @@ spec:
               containerPort: 8002
               protocol: TCP
           env:
+            - name: APPFLOWY_OUTBOUND_OFF
+              value: {{ .Values.global.outboundOff | quote }}
             {{- include "appflowy.backup.redisSelection" . | nindent 12 }}
             - name: RUST_LOG
               value: {{ $mcp.config.rustLog | quote }}

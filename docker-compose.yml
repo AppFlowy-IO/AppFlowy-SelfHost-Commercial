@@ -10,7 +10,10 @@ services:
     restart: on-failure
     image: nginx
     networks:
-      default: {}
+      # Only the reverse proxy needs a route to clients outside the deployment.
+      public_ingress: {}
+      default:
+        aliases: ["${FQDN:-localhost}"]
       mcp_proxy: {}
     ports:
       - ${NGINX_PORT:-80}:80   # Disable this if you are using TLS
@@ -156,6 +159,7 @@ services:
         format: raw
     restart: on-failure
     environment:
+      - APPFLOWY_OUTBOUND_OFF=${APPFLOWY_OUTBOUND_OFF:-false}
       - RUST_LOG=${RUST_LOG:-info}
       - APPFLOWY_ENVIRONMENT=production
       - APPFLOWY_DATABASE_URL=${APPFLOWY_DATABASE_URL}
@@ -249,6 +253,7 @@ services:
     restart: on-failure
     image: appflowyinc/appflowy_ai:0.22.8@sha256:4d8156b22af0d6ce3040878b30a3feee11280d1f6268fd90276860a8c6859b01
     environment:
+      - APPFLOWY_OUTBOUND_OFF=${APPFLOWY_OUTBOUND_OFF:-false}
       - AI_SERVER_PORT=${AI_SERVER_PORT}
       - OPENAI_API_KEY=${AI_OPENAI_API_KEY}
       - DEFAULT_AI_MODEL=gpt-4.1-mini # Make sure the model is available in your OpenAI account
@@ -286,6 +291,7 @@ services:
     restart: on-failure
     image: appflowyinc/appflowy_worker:0.22.8@sha256:85dedf66da8f8d73db14a5df1f943e49e94426a087360ae102bddf1204f42dcb
     environment:
+      - APPFLOWY_OUTBOUND_OFF=${APPFLOWY_OUTBOUND_OFF:-false}
       - RUST_LOG=${RUST_LOG:-info}
       - APPFLOWY_ENVIRONMENT=production
       - APPFLOWY_WORKER_ENVIRONMENT=production
@@ -319,6 +325,7 @@ services:
     restart: on-failure
     image: appflowyinc/appflowy_search:0.22.8@sha256:f74e75317bfdfd822e5aaa8ef12322807ff1d0a43745c8cbe9105a1478b33990
     environment:
+      - APPFLOWY_OUTBOUND_OFF=${APPFLOWY_OUTBOUND_OFF:-false}
       - RUST_LOG=${RUST_LOG:-info}
       - APPFLOWY_SEARCH_HOST=${APPFLOWY_SEARCH_HOST:-[::]}
       - APPFLOWY_SEARCH_PORT=${APPFLOWY_SEARCH_PORT:-4002}
@@ -383,6 +390,7 @@ services:
         aliases: [mcp-ingress]
     image: appflowyinc/appflowy_mcp:${APPFLOWY_MCP_VERSION:-0.22.8@sha256:724074198b25314b562725d68189d8ca01686efe37e198056bf8715dcde497dd}
     environment:
+      - APPFLOWY_OUTBOUND_OFF=${APPFLOWY_OUTBOUND_OFF:-false}
       - RUST_LOG=${RUST_LOG:-info}
       - APPFLOWY_APPLICATION_HOST=[::]
       - APPFLOWY_APPLICATION_PORT=8002
@@ -516,6 +524,9 @@ services:
       # it has loaded the MCP policy.
       - APPFLOWY_MCP_BASE_URL=${APPFLOWY_MCP_BASE_URL-${APPFLOWY_BASE_URL}}
 networks:
+  default:
+    internal: ${APPFLOWY_OUTBOUND_OFF:-false}
+  public_ingress: {}
   mcp_proxy:
     internal: true
     ipam:

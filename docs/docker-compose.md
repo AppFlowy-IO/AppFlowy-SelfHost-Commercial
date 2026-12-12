@@ -17,6 +17,12 @@ raw environment files for persistent restore selections, which require Compose 2
 Older plugins can reject the base file even while Backup is disabled. The CI tooling checks this
 minimum before rendering any deployment.
 
+`APPFLOWY_OUTBOUND_OFF` defaults to `false` for ordinary online activation. A signed
+`outbound_off` license blocks Billing and automatic external requests when installed.
+[Interactive MCP connections](OUTBOUND_CONNECTIONS.md#mcp-client-metadata) can still fetch publisher metadata unless the deployment switch is on.
+Set `APPFLOWY_OUTBOUND_OFF=true` before first boot to isolate the deployment during setup too.
+See the [network and upgrade instructions](OUTBOUND_CONNECTIONS.md#choose-the-network-before-starting).
+
 Edit `.env` to set your domain, HTTPS/WebSocket schemes, credentials, and optional email or AI settings. Replace the example passwords and JWT secret before exposing the deployment publicly. Compose [loads the root `.env` automatically](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/), and Git ignores this file.
 
 Compose uses the public `appflowyinc/appflowy_cloud` and `appflowyinc/appflowy_worker` images. Both provide AMD64 and ARM64 builds, and Docker selects the image architecture for your host automatically.

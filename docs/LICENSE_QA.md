@@ -67,6 +67,9 @@ A license belongs to your billing account. It sets:
 
 ### 3. How do I activate a license?
 
+Online activation is available by default. For a license issued with `outbound_off=true`,
+[install from text](#5-can-i-activate-a-license-without-internet-access).
+
 1. Open the Admin console and go to **Upgrade Plan** (`https://your-host/console/upgrade-plan`).
 2. Click **Sign in to Billing**, then **Get OTP Code**. Enter the code sent to your administrator
    email and click **Confirm**. The default `admin@example.com` cannot receive codes: change the
@@ -97,17 +100,13 @@ many installations as it allows.
 Yes, with a license that turns outbound connections off. To get one,
 [contact AppFlowy enterprise support](https://appflowy.com/contact).
 
-Every other license needs the connection: to activate it and to check it later, your server (the
-`appflowy_cloud` container) must reach `beta.appflowy.cloud` over HTTPS (port 443). Your browser
-only talks to your own server, except for the Stripe page when you buy a plan.
+The signed license turns off AppFlowy’s Billing and optional external requests when installed.
+For isolation **before activation**, set `APPFLOWY_OUTBOUND_OFF=true` for Compose or Swarm,
+or `global.outboundOff=true` for Helm, before first boot. The default is `false`, so opening
+**Upgrade Plan** can contact Billing until the license is installed. Check the
+[network and image requirements](OUTBOUND_CONNECTIONS.md#choose-the-network-before-starting).
 
-A license that turns outbound connections off is issued for one server, and you install it from
-its text. Your server then never contacts AppFlowy about the license: not to activate it, not to
-check it, and not to report usage.
-
-1. Open the Admin console and go to **Upgrade Plan**. You do not need to sign in to Billing. On a
-   server that cannot reach AppFlowy, the page says that AppFlowy billing is currently
-   unavailable, which is expected.
+1. Open **Upgrade Plan** in Admin. The offline page works without a Billing sign-in.
 2. Click **Install license from text** and copy **This server's installation ID**. If the button
    is missing, your release does not support these licenses yet: enterprise support tells you
    which release to install.
@@ -126,6 +125,17 @@ after a [restore](#8-does-the-license-survive-a-restore).
 
 [Outbound connections](OUTBOUND_CONNECTIONS.md) lists every connection the server makes to other
 hosts and how to keep it off.
+
+### Remove an offline license
+
+To renew offline, install the updated license text directly. Removal is only needed when switching back to online operation or clearing a restored license.
+
+1. Check your deployment setting. With the default setting, Billing and other external connections can resume immediately after removal. Keep `APPFLOWY_OUTBOUND_OFF=true` to maintain isolation.
+2. In **Admin → Upgrade Plan**, select **Remove offline license**. Review the warning and confirm. Paid features end on this server. Billing still reserves the license for its original installation ID.
+3. If the license changed, refresh the page and check the current license before trying again. If the host changed, restore the original `APPFLOWY_BASE_URL` and private storage first. Contact support if the database contains multiple installations.
+4. To activate online, arrange the subscription change with support and [configure the deployment network](OUTBOUND_CONNECTIONS.md#choose-the-network-before-starting) for online access.
+
+[Connecting MCP apps](OUTBOUND_CONNECTIONS.md#mcp-client-metadata) can contact the app publisher when only the signed restriction is in effect.
 
 ## Moving and restoring a licensed server
 
@@ -164,7 +174,10 @@ installations. If activation is refused because the license is already in use el
 [contact AppFlowy](https://appflowy.com/contact).
 
 A license that turns outbound connections off is issued for one installation ID, so a second
-server needs a license text of its own. Send its installation ID to enterprise support.
+server needs a separate license. Support cannot reassign a slot while previously issued text
+can still grant access, including the signed grace period. A complete copy of the private
+installation state and its secrets carries the same ID. Protect those backups and never run a
+restored copy alongside the original as an independent installation.
 
 ### 11. What if I have to change the server address, the bucket or the JWT secret?
 
@@ -174,9 +187,9 @@ from its license: it may fall back to the Community limits, and activating the l
 fail.
 
 A license that turns outbound connections off is issued for the installation ID of this server.
-When such a change gives the server a new installation ID, the server removes the license.
-Either go back to the earlier settings and install the same license text again, or ask enterprise
-support for a license text issued for the new ID.
+If the ID changes, the license cannot grant paid access. Its network restriction still applies
+while the signed record remains installed. Restore the earlier settings and private runtime
+state, or ask enterprise support about the new installation.
 
 ## Renewal and expiry
 
@@ -238,12 +251,10 @@ issued for it.
 
 ### 17. Upgrade Plan shows "AppFlowy billing is currently unavailable"
 
-The page reaches AppFlowy Billing through your server. Check that the `appflowy_cloud` container
-can reach `beta.appflowy.cloud`, and that `APPFLOWY_COMMERCIAL_BILLING_ENABLED` is on in
-**Admin → Environment**.
-
-On a server that is meant to have no connection to AppFlowy, the notice is expected until its
-license is installed. **Install license from text** works without AppFlowy Billing.
+Offline servers can use **Install license from text** without reaching Billing. For an online
+license, check that [connected operation](OUTBOUND_CONNECTIONS.md#choose-the-network-before-starting)
+is enabled, no offline license remains installed, and Cloud can reach `beta.appflowy.cloud`
+over HTTPS. An unavailable database also prevents Cloud from contacting Billing.
 
 ### 18. AI still asks for a license
 

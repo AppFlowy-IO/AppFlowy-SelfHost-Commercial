@@ -60,6 +60,8 @@ spec:
               containerPort: 8000
               protocol: TCP
           env:
+            - name: APPFLOWY_OUTBOUND_OFF
+              value: {{ .Values.global.outboundOff | quote }}
             {{- include "appflowy.backup.redisSelection" . | nindent 12 }}
             {{- if index .Values "appflowy-backup" "enabled" }}
             - name: APPFLOWY_RESTORE_VERIFY_ONLY

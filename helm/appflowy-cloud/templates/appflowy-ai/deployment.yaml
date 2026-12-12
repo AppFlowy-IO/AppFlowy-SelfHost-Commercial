@@ -41,6 +41,8 @@ spec:
               containerPort: 5001
               protocol: TCP
           env:
+            - name: APPFLOWY_OUTBOUND_OFF
+              value: {{ .Values.global.outboundOff | quote }}
             {{- include "appflowy.backup.redisSelection" . | nindent 12 }}
             # AI Server configuration
             - name: AI_SERVER_PORT
