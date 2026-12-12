@@ -465,7 +465,7 @@ services:
         required: false
         format: raw
     profiles: [backup]
-    image: appflowyinc/appflowy_backup:0.22.8@sha256:3eb25c06ff44057cccfd9bcc76a9b1bc490dd1ea3ec413389b5d094319e0d638
+    image: appflowyinc/appflowy_backup:0.22.9@sha256:92d525c2755e040726896185e23ecdd6344c966cf0958eac4f76fde0d7c9e632
     restart: unless-stopped
 
   # The only Docker socket added for server-log viewing belongs to this isolated reader.
