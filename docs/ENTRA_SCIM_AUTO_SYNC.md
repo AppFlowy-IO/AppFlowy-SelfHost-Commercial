@@ -193,7 +193,8 @@ below, then **Save** and confirm. Leave User and Group provisioning enabled.
 
 Remove writable `emails`, separate `name` mappings, and enterprise attributes
 such as `department` and `manager`. See the [attribute contract](SCIM.md#attribute-mapping).
-Do not change an existing user's `userName`; AppFlowy treats this identity as immutable.
+This example uses the default fixed sign-in address. To [change a sign-in email](SCIM_OPERATIONS.md#change-a-sign-in-email),
+match on a stable `externalId` and enable the feature on Cloud first.
 
 ![The four supported user mappings in Microsoft Entra](assets/ad-scim-auto-sync/09-entra-user-mappings.png)
 
