@@ -2,7 +2,7 @@
 
 [SCIM setup](SCIM.md) / [Connect Microsoft Entra](ENTRA_SCIM_AUTO_SYNC.md) / Entra operations
 
-> **Unreleased.** Use a Cloud and Admin build that includes these features. Keep your current authentication method until you can open **SCIM Provisioning → Microsoft Entra** on the connection.
+This guide targets **AppFlowy Cloud 0.22.12** and **Admin 0.22.6**. Before changing authentication, open **SCIM Provisioning → Microsoft Entra** on the connection and [check which methods Entra offers](SCIM_DEMO.md#renew-scim-access-automatically).
 
 Start with a [working Entra connection](ENTRA_SCIM_AUTO_SYNC.md). Choose either feature or both. Neither changes user sign-in, role mappings or workspace membership.
 
@@ -15,8 +15,8 @@ Start with a [working Entra connection](ENTRA_SCIM_AUTO_SYNC.md). Choose either 
 
 Skip this section if you only want automatic renewal.
 
-1. In **Entra ID → Enterprise applications**, open the provisioning application. Copy its **Object ID**. Use the object ID of the enterprise application, distinct from the application’s client ID.
-2. Find its [provisioning job ID](https://learn.microsoft.com/en-us/graph/api/synchronization-synchronization-list-jobs?view=graph-rest-1.0) with `GET /v1.0/servicePrincipals/{object-id}/synchronization/jobs`. Choose the job that provisions this connection.
+1. In **Entra ID → Enterprise applications**, open the provisioning application. Under **Provisioning → Overview**, copy **Service principal object id** into `service_principal_id`.
+2. Copy **Job ID** from the same screen into `job_id`. If the portal hides it, [list the jobs in Graph](https://learn.microsoft.com/en-us/graph/api/synchronization-synchronization-list-jobs?view=graph-rest-1.0) with `GET /v1.0/servicePrincipals/{object-id}/synchronization/jobs`. Choose the job that provisions this connection.
 3. Under **App registrations**, create a separate reader. Copy its **Directory (tenant) ID** and **Application (client) ID**. Create a client secret and store its value in your secret manager.
 4. Add the following Microsoft Graph **application** permissions and grant admin consent. Start with the job check alone.
 
@@ -32,7 +32,7 @@ Set `compare_assignments` to `true` only if the app syncs **assigned users and g
 Skip this section if you only want monitoring.
 
 1. In **AppFlowy Admin → SCIM Provisioning**, select **Microsoft Entra** under the connection name. Keep this dialog open.
-2. In the enterprise application, open **Provisioning → Connectivity**. Select **Workload Identity Federation** and enter the **Tenant URL** from AppFlowy. If this option is unavailable, continue using the [static token](SCIM.md#step-2-create-a-scim-connection).
+2. In the enterprise application, open **Provisioning → Connectivity**. Select **Workload Identity Federation** and enter the **Tenant URL** from AppFlowy. If the menu shows only **Bearer authentication** and **OAuth2 client credentials grant**, keep using the [static token](SCIM.md#step-2-create-a-scim-connection). AppFlowy requires a signed assertion for this flow. [See the menu in the demo](SCIM_DEMO.md#renew-scim-access-automatically).
 3. Choose **Select workload identity**. Use a dedicated workload application for each connection, including when [two applications share a workspace](SCIM_DEMO.md#7-connect-two-apps-to-one-workspace).
 4. Collect the tenant ID from the issuer, audience, subject and authorized party shown by Microsoft. The subject identifies the provisioning service. The authorized party is the provisioning client ID. See [Microsoft’s configuration guide](https://github.com/AzureAD/SCIMReferenceCode/blob/master/Workload-Identity-Federation-for-SCIM-Provisioning.md). Keep your current token securely available for rollback.
 
@@ -84,15 +84,18 @@ For **workload identity**, reopen **Microsoft Entra** in Admin. Once Cloud repor
 | Token Endpoint | `https://your-host.example/scim/v2/token` |
 | Tenant URL | `https://your-host.example/scim/v2` |
 
-Select **Test Connection**, then **Save**. Provision one test user and check the next scheduled cycle. Check again after an hour to verify renewal. Entra obtains a new token using a fresh signed assertion. Access lasts at most one hour. The **Token expires** column refers to the static token only. Editing, disabling or rotating a connection invalidates previously issued temporary tokens.
+Select **Test Connection**, then **Save**. Sync a group with one test member. After more than an hour, add another test member and wait for the next cycle. Verify the new entry in **Provisioning logs** and confirm both members in AppFlowy without entering another token. Each temporary token lasts at most one hour. The **Token expires** column refers to the static token only. Editing, disabling or rotating a connection invalidates previously issued temporary tokens.
 
-For **monitoring**, open **Microsoft Entra** under the same connection. Look for the last check, job status and last successful run. With assignment comparison enabled, move a test user between assigned groups. Wait for the next provisioning cycle and monitor check. Missing and extra membership counts should return to zero. **SCIM groups** shows whether AppFlowy applied the received changes.
+For **monitoring**, open **Microsoft Entra** under the same connection. If the latest cycle succeeded, compare **Last successful run** with **Provisioning → Overview → Last cycle completed time** in Entra. Allow about five minutes for Cloud to check again. The **Checked** time tells you when Cloud last read the job. [Watch the comparison in SCIM Lab](SCIM_DEMO.md#monitor-provisioning).
+
+If you enabled **assignment comparison**, move a test user between assigned groups. Wait for the next provisioning cycle and monitor check. Missing and extra membership counts should return to zero. **SCIM groups** shows whether AppFlowy applied the received changes.
 
 ## 5. Investigate a warning
 
 | What you see | What to check |
 | --- | --- |
 | Paused, quarantined, failed or no success for two hours | Review the enterprise application's **Provisioning logs**. Fix delivery in Entra first. |
+| **Succeeded** with **No time reported** | Check **Last cycle completed time** in Entra and wait for Cloud’s next check. If the time is still missing, verify the Cloud version and check **SCIM groups** for the expected members. |
 | Missing or extra users, groups or memberships | Compare the application's assignments and `externalId` mappings. Missing means expected by Entra but absent from this connection. Extra means present on this connection but absent from Entra assignments. |
 | Groups still pending | Check [group status and seat availability](SCIM_OPERATIONS.md#check-sync-status). **Retry sync** reapplies data Cloud already received. |
 | Incomplete or stale check | Check Graph consent, the reader secret, job ID and connectivity. The comparison stops at 100 groups, 50,000 total entries or 45 seconds. A result older than ten minutes is stale. |

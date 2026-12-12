@@ -21,6 +21,7 @@ For example, Avery can open Shared and Executive. Robin can open HR. If Robin fo
 | Give groups different access to pages | [People and permissions](#people-and-permissions) · [4. Set space access](#4-set-space-access) |
 | Check that permissions work | [5. Verify access](#5-verify-access) · [6. Move Charlie to another group](#6-move-charlie-to-another-group) |
 | Send two groups from separate apps to one workspace | [7. Connect two apps to one workspace](#7-connect-two-apps-to-one-workspace) |
+| Check delivery and avoid manual token rotation | [8. Monitor Entra and renew SCIM access](#8-monitor-entra-and-renew-scim-access) |
 | Check a limitation or look up a term | [Current limitations](#current-limitations) · [Quick reference](#quick-reference) |
 
 In each video, the yellow outline shows where to click. Select a screenshot to enlarge it.
@@ -45,6 +46,8 @@ If your users come from on-premises Windows Active Directory, start with the [Wi
 2. Under **SCIM Connections**, select **Add connection** and name it **Entra Walkthrough - Shared**. Select the **Shared** workspace and make **Member** the default role.
 3. For Shared, add a group role mapping from **Admin** to **Owner**. Choose **Create connection**. Store the token shown in **Copy your SCIM token** before you close the dialog. Rotating it later issues a replacement.
 4. Repeat for **HR** and **Executive**, keeping **Member** as the default. All three connections use the same Tenant URL. Label each token with its workspace so you can enter it in the matching Entra app.
+
+The videos use a static token that expires after 90 days. After setup, [check whether your Entra app offers automatic renewal](#renew-scim-access-automatically).
 
 <a href="assets/scim-demo-walkthrough/admin-role-mapping.png"><img src="assets/scim-demo-walkthrough/admin-role-mapping.png" width="500" alt="Saved Shared connection with Member as the default role and the Admin group mapped to Owner"></a>
 
@@ -126,7 +129,9 @@ The screenshot shows Shared after Avery’s **Walkthrough Dual Access** group ar
 
 https://github.com/user-attachments/assets/ecb9114b-9c77-43d7-beb7-e6d3df202685
 
-If a change is missing, check the app’s **Provisioning logs** in Entra. In AppFlowy, **Refresh status** checks the data already received. If a group shows **Needs attention**, choose **Retry sync** in its row. The connection must be enabled. If it shows **Waiting for seats**, free or add a user seat. AppFlowy retries activation automatically. [SCIM troubleshooting](SCIM_OPERATIONS.md#check-sync-status)
+If a group shows **Synced** but a change is missing, check the app’s **Provisioning logs** in Entra or [check the provisioning job in Admin](#monitor-provisioning). **Refresh status** checks only data AppFlowy has received.
+
+For **Needs attention**, choose **Retry sync** on an enabled connection. For **Waiting for seats**, free or add a user seat. AppFlowy retries activation automatically. [SCIM troubleshooting](SCIM_OPERATIONS.md#check-sync-status)
 
 ## Sign in with Microsoft
 
@@ -482,10 +487,52 @@ If both groups appear under one connection, check that each Entra app has its ow
 
 To check access as Jamie, first allow Jamie to use your [sign-in app](#sign-in-with-microsoft). With both grants, Jamie should be able to edit both spaces. If you move someone between directories, **confirm the destination has synced first**. A person keeps their workspace membership while another connection still grants access. [How role changes and offboarding work](SCIM_OPERATIONS.md#distinguish-removal-deactivation-and-deletion)
 
+## 8. Monitor Entra and renew SCIM access
+
+**Monitoring** tells you whether Entra ran the provisioning job. **Automatic renewal** lets Entra request short-lived SCIM tokens. You can use either feature independently. Neither changes how people sign in.
+
+This walkthrough targets **AppFlowy Cloud 0.22.12** and **Admin 0.22.6**. In **AppFlowy Admin → Authentication → SCIM Provisioning**, look for **Microsoft Entra** under the connection name.
+
+To follow along, create a workspace called **SCIM Lab**. Follow [step 2](#2-connect-entra) with one connection named **SCIM Lab** and one enterprise app named **AppFlowy SCIM Lab**. Assign just **SCIM Lab Editors**, a group with one direct member. Leave the new job paused until the reader is ready. If your job already runs, keep it running.
+
+### Monitor provisioning
+
+1. In the enterprise app, open **Provisioning → Overview**. Copy **Service principal object id** and **Job ID**. These identify the job Cloud will check.
+2. Under **App registrations**, create a separate single-tenant app for the reader. In **API permissions → Add a permission → Microsoft Graph → Application permissions**, select **Synchronization.Read.All**. Choose **Add permissions** and grant admin consent. This gives the reader tenant-wide read access to provisioning jobs. The demo checks only SCIM Lab.
+
+[![Grant the Graph reader permission to check job health](assets/scim-demo-lab/scim-lab-graph-reader.webp)](assets/scim-demo-lab/scim-lab-graph-reader.mp4?raw=1)
+
+3. In the reader app, open **Certificates & secrets → New client secret**. Store the **Value** in a secret manager. Ask your server operator to [configure Cloud](ENTRA_SCIM_OPERATIONS.md#3-configure-cloud) with the two job identifiers, the reader’s tenant ID, client ID and secret, and the SCIM Lab connection ID. Include only the `monitor` block and leave `compare_assignments` set to `false`.
+4. In AppFlowy Admin, select **Microsoft Entra** under **SCIM Lab**. If the job is **Paused**, open **Provisioning → Overview** in Entra and select **Start provisioning**. Once a cycle succeeds, select **Refresh** and note **Last cycle completed time**.
+5. Cloud checks Microsoft Graph about every five minutes. After the next check, reopen **Microsoft Entra** in AppFlowy Admin. Look for **Active** and **Succeeded**. Compare **Last successful run** with the time in Entra. In the video, both show **9:55:11 PM** for the same cycle.
+
+[![Start provisioning, compare the latest successful run in Entra and Admin, then check the group in AppFlowy Web](assets/scim-demo-lab/scim-lab-job-health.webp)](assets/scim-demo-lab/scim-lab-job-health.mp4?raw=1)
+
+6. In Admin, close the panel and select **1 SCIM group**. **SCIM Lab Editors** should show **Synced** and **1 / 1 eligible**. **Last directory change** can be earlier than the last run if the group stayed the same.
+7. In **AppFlowy Web → Settings → People → Groups**, confirm that **SCIM Lab Editors** has one member. The **Members** tab shows two people because it also counts the workspace owner.
+
+A successful job alone cannot confirm that every assignment arrived. If a person is missing, check **Provisioning logs** in Entra. [Assignment comparison](ENTRA_SCIM_OPERATIONS.md#1-choose-your-checks) is optional and requires additional permissions. **Retry sync** only reapplies data AppFlowy already received.
+
+### Renew SCIM access automatically
+
+Open the enterprise app’s **Provisioning → Connectivity → Select authentication method**. Look for **Workload Identity Federation**.
+
+[![Check the renewal settings in Admin and the available authentication methods in Entra](assets/scim-demo-lab/scim-lab-renewal-check.webp)](assets/scim-demo-lab/scim-lab-renewal-check.mp4?raw=1)
+
+**If the option is missing**, keep **Bearer authentication** and [rotate the static token before it expires](ENTRA_SCIM_AUTO_SYNC.md#step-10-recover-after-rotating-the-scim-token). SCIM Lab offered only Bearer and OAuth2 client credentials, so the video stops at this check. AppFlowy requires Workload Identity Federation for automatic renewal.
+
+**If the option is available**, follow these steps.
+
+1. Select **Workload Identity Federation** and [prepare a dedicated workload identity](ENTRA_SCIM_OPERATIONS.md#2-prepare-workload-identity) for this connection. Keep the current static token available for rollback.
+2. Ask the operator to [add the `federation` block](ENTRA_SCIM_OPERATIONS.md#3-configure-cloud) and recreate Cloud. In AppFlowy Admin, reopen **Microsoft Entra** and check **Automatic token renewal**.
+3. Copy **Client identifier**, **Token endpoint** and **Tenant URL** into Entra. Select **Test connection** and save only after the test succeeds.
+4. Sync a test group and confirm it in AppFlowy. Wait more than one hour, add a second test member in Entra and [check that the change arrives](ENTRA_SCIM_OPERATIONS.md#4-test-the-connection) without replacing a token. Temporary tokens last at most one hour. **Token expires** in Admin refers to the static token.
+
 ## Current limitations
 
 | If you need this | What the tested setup allows |
 | --- | --- |
+| Change a sign-in email after a surname or domain change | SCIM can update a surname or display name. The [sign-in email](SCIM_OPERATIONS.md#supported-attributes-and-limits) (`userName`) stays fixed. Do not delete and recreate the account to rename it. |
 | Some groups edit, some groups view, and everyone else is denied in the same space | Ordinary members of a Custom space share one permission level. This example lets the editor groups edit and other non-Guest workspace members view. |
 | Only selected groups can create spaces or workspaces | The tested clients cannot reserve workspace creation for Admin or space creation for Admin and W_RH_edit. The View and Edit checks above cover existing documents. |
 | Admin automatically edits every existing and future space | Grant access on each shared space. Workspace Owner alone gives no blanket access to Private spaces. Promotion and demotion leave explicit ownership of existing Custom spaces in place. |
@@ -507,6 +554,8 @@ The Shared, HR and Executive recordings and the December 11, 2026 membership che
 | Mappings / provisioning scope | Mappings choose which details Entra sends, such as a group’s name or members. Scope chooses which people and groups it sends. |
 | Scheduled sync / Provision on demand | Entra sends changes automatically on a schedule. **Provision on demand** sends the selected user or group now. |
 | Synced / Refresh status / Retry sync | **Synced** means the group name and eligible members match the latest data AppFlowy received. **Refresh status** checks that comparison. **Retry sync** reapplies data already received. |
+| Microsoft Graph / provisioning job | Microsoft Graph lets Cloud read the status of the task that sends changes from Entra. With extra permissions, Cloud can compare assigned users, groups and direct memberships. |
+| Workload identity | An identity the Entra provisioning service uses to request temporary access to one SCIM connection. |
 
 ### Microsoft sign-in
 
