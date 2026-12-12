@@ -86,14 +86,16 @@ For **workload identity**, reopen **Microsoft Entra** in Admin. Once Cloud repor
 
 Select **Test Connection**, then **Save**. Sync a group with one test member. After more than an hour, add another test member and wait for the next cycle. Verify the new entry in **Provisioning logs** and confirm both members in AppFlowy without entering another token. Each temporary token lasts at most one hour. The **Token expires** column refers to the static token only. Editing, disabling or rotating a connection invalidates previously issued temporary tokens.
 
-For **monitoring**, open **Microsoft Entra** under the same connection. Look for the last check, job status and last successful run. With assignment comparison enabled, move a test user between assigned groups. Wait for the next provisioning cycle and monitor check. Missing and extra membership counts should return to zero. **SCIM groups** shows whether AppFlowy applied the received changes.
+For **monitoring**, open **Microsoft Entra** under the same connection. If the latest cycle succeeded, compare **Last successful run** with **Provisioning → Overview → Last cycle completed time** in Entra. Allow about five minutes for Cloud to check again. The **Checked** time tells you when Cloud last read the job. [Watch the comparison in SCIM Lab](SCIM_DEMO.md#monitor-provisioning).
+
+If you enabled **assignment comparison**, move a test user between assigned groups. Wait for the next provisioning cycle and monitor check. Missing and extra membership counts should return to zero. **SCIM groups** shows whether AppFlowy applied the received changes.
 
 ## 5. Investigate a warning
 
 | What you see | What to check |
 | --- | --- |
 | Paused, quarantined, failed or no success for two hours | Review the enterprise application's **Provisioning logs**. Fix delivery in Entra first. |
-| **Succeeded** with **No time reported** | In the [recorded first sync](SCIM_DEMO.md#monitor-provisioning), Graph supplied a completion time for the latest run but left the separate last-success field empty. Check **Provisioning → Overview → Last cycle completed time** and verify the group in AppFlowy. |
+| **Succeeded** with **No time reported** | Check **Last cycle completed time** in Entra and wait for Cloud’s next check. If the time is still missing, verify the Cloud version and check **SCIM groups** for the expected members. |
 | Missing or extra users, groups or memberships | Compare the application's assignments and `externalId` mappings. Missing means expected by Entra but absent from this connection. Extra means present on this connection but absent from Entra assignments. |
 | Groups still pending | Check [group status and seat availability](SCIM_OPERATIONS.md#check-sync-status). **Retry sync** reapplies data Cloud already received. |
 | Incomplete or stale check | Check Graph consent, the reader secret, job ID and connectivity. The comparison stops at 100 groups, 50,000 total entries or 45 seconds. A result older than ten minutes is stale. |

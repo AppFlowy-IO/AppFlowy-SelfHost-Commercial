@@ -503,12 +503,13 @@ To follow along, create a workspace called **SCIM Lab**. Follow [step 2](#2-conn
 [![Grant the Graph reader permission to check job health](assets/scim-demo-lab/scim-lab-graph-reader.webp)](assets/scim-demo-lab/scim-lab-graph-reader.mp4?raw=1)
 
 3. In the reader app, open **Certificates & secrets → New client secret**. Store the **Value** in a secret manager. Ask your server operator to [configure Cloud](ENTRA_SCIM_OPERATIONS.md#3-configure-cloud) with the two job identifiers, the reader’s tenant ID, client ID and secret, and the SCIM Lab connection ID. Include only the `monitor` block and leave `compare_assignments` set to `false`.
-4. In AppFlowy Admin, select **Microsoft Entra** under **SCIM Lab**. For a new job, expect **Paused**. In Entra, select **Start provisioning** and wait for the first cycle to finish.
-5. Cloud checks Graph about every five minutes. Reopen **Microsoft Entra** and check for **Active** and **Succeeded**. Select the **SCIM groups** count to verify **Synced** and **1 / 1 eligible**. In **AppFlowy Web → Settings → People → Groups**, confirm that **SCIM Lab Editors** has one member.
+4. In AppFlowy Admin, select **Microsoft Entra** under **SCIM Lab**. If the job is **Paused**, open **Provisioning → Overview** in Entra and select **Start provisioning**. Once a cycle succeeds, select **Refresh** and note **Last cycle completed time**.
+5. Cloud checks Microsoft Graph about every five minutes. After the next check, reopen **Microsoft Entra** in AppFlowy Admin. Look for **Active** and **Succeeded**. Compare **Last successful run** with the time in Entra. In the video, both show **9:55:11 PM** for the same cycle.
 
-[![Follow a paused job through the first sync, then check the group in Admin and AppFlowy Web](assets/scim-demo-lab/scim-lab-job-health.webp)](assets/scim-demo-lab/scim-lab-job-health.mp4?raw=1)
+[![Start provisioning, compare the latest successful run in Entra and Admin, then check the group in AppFlowy Web](assets/scim-demo-lab/scim-lab-job-health.webp)](assets/scim-demo-lab/scim-lab-job-health.mp4?raw=1)
 
-In the recording, **Last successful run** shows **No time reported** even though the first run succeeded. Check **Last cycle completed time** in Entra before retrying. The **Members** tab in Web counts the workspace owner too, so it shows two people.
+6. In Admin, close the panel and select **1 SCIM group**. **SCIM Lab Editors** should show **Synced** and **1 / 1 eligible**. **Last directory change** can be earlier than the last run if the group stayed the same.
+7. In **AppFlowy Web → Settings → People → Groups**, confirm that **SCIM Lab Editors** has one member. The **Members** tab shows two people because it also counts the workspace owner.
 
 A successful job alone cannot confirm that every assignment arrived. If a person is missing, check **Provisioning logs** in Entra. [Assignment comparison](ENTRA_SCIM_OPERATIONS.md#1-choose-your-checks) is optional and requires additional permissions. **Retry sync** only reapplies data AppFlowy already received.
 
@@ -518,7 +519,7 @@ Open the enterprise app’s **Provisioning → Connectivity → Select authentic
 
 [![Check the renewal settings in Admin and the available authentication methods in Entra](assets/scim-demo-lab/scim-lab-renewal-check.webp)](assets/scim-demo-lab/scim-lab-renewal-check.mp4?raw=1)
 
-**If the option is missing**, keep **Bearer authentication** and [rotate the static token before it expires](ENTRA_SCIM_AUTO_SYNC.md#step-10-recover-after-rotating-the-scim-token). SCIM Lab offered only Bearer and OAuth2 client credentials. Neither enables automatic renewal in this build, so we could not test renewal in this tenant.
+**If the option is missing**, keep **Bearer authentication** and [rotate the static token before it expires](ENTRA_SCIM_AUTO_SYNC.md#step-10-recover-after-rotating-the-scim-token). SCIM Lab offered only Bearer and OAuth2 client credentials, so the video stops at this check. AppFlowy requires Workload Identity Federation for automatic renewal.
 
 **If the option is available**, follow these steps.
 
