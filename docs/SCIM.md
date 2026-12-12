@@ -33,7 +33,7 @@ permissions, group moves, offboarding, sync status, and seat recovery.
 
 ## What SCIM provisioning does
 
-- **Users.** Creates AppFlowy accounts from the IdP, adds them to one workspace with a default role, and removes workspace access when the IdP deactivates or deletes them.
+- **Users.** Each connection provisions people into one workspace. [Two connections can share a workspace](SCIM_DEMO.md#7-connect-two-apps-to-one-workspace). When both grant access to the same account, the person has one membership and uses one seat.
 - **Groups.** Mirrors IdP groups and their members. A group can be mapped to a workspace role (Owner, Member, or Guest), and every synchronized group is also available as a workspace group when granting access to spaces and pages.
 - **External IDs.** Stores the IdP's `externalId` so that users and groups remain matched after a rename.
 
@@ -138,7 +138,7 @@ curl --include -H 'Authorization: Bearer not-a-real-token' \
    | Field | Description |
    | --- | --- |
    | **Name** | Optional label that distinguishes connections, for example `Entra Production`. Up to 255 bytes. |
-   | **Workspace** | The workspace that provisioned users join. Each workspace can have only one SCIM connection. |
+   | **Workspace** | Choose the workspace people will join. If it already has a connection, check the listed directories and select **Add another directory to this workspace**. |
    | **Default role** | Baseline when no direct SCIM role is accepted: **Member** (default) or **Guest**. Owner is not offered as a default; grant it through a group mapping instead. |
    | **Sync workspace profile names** | Off by default. Apply received names to this workspace's member profiles, without changing personal profiles or other workspaces. |
    | **Accept roles from SCIM** | Off by default. Accept the AppFlowy User extension's Member/Guest role as the baseline; mapped groups can grant stronger roles. |
@@ -160,11 +160,9 @@ The administrator account and the workspace owner cannot be provisioned through 
 
 ### Can each Okta tenant have its own SCIM connection to the same workspace?
 
-No. Each AppFlowy workspace can have only one SCIM connection to manage its users and groups.
-People from several Okta tenants can still sign in to that workspace using OIDC or SAML. [Okta sign-in options](AUTHENTICATION.md#can-one-self-hosted-appflowy-instance-use-three-okta-tenants-at-the-same-time)
+Yes. Create a connection for each tenant and choose the same workspace. Each tenant uses its own secret token and manages its own groups. Only connect directories you trust to manage access to that workspace.
 
-If each tenant needs to add and remove its own users through SCIM, give each tenant a separate
-workspace on the same AppFlowy instance.
+See the [two-connection walkthrough](SCIM_DEMO.md#7-connect-two-apps-to-one-workspace) for an example using two Entra applications. Configure [Okta sign-in](AUTHENTICATION.md#can-one-self-hosted-appflowy-instance-use-three-okta-tenants-at-the-same-time) separately.
 
 ## Step 3: Configure the identity provider
 
@@ -258,8 +256,8 @@ provisioning. See [Microsoft's compatibility guidance](https://learn.microsoft.c
 
 - **New users** receive an AppFlowy account and join the connection's workspace at the effective role. An existing account with the same email address is reused rather than duplicated.
 - **Seat limits apply.** When activation would exceed licensed capacity, AppFlowy accepts a visible SCIM User record but grants no new access. Admin shows **Waiting for seats**. Apply the upgraded license and activation retries automatically; freeing a seat also allows a background retry. Deactivating or deleting the waiting User cancels the request. See the [illustrated seat-recovery walkthrough](AUTHENTIK_AUTO_SYNC.md#when-your-license-runs-out-of-seats).
-- **Deactivating a user** (`active: false`) removes workspace access and releases any licensed capacity no longer needed by the user's other memberships. If no other workspace remains, a durable authentication update bans the account; after it completes, new sign-ins and session refresh are refused. An existing access token can remain valid until expiry (up to `GOTRUE_JWT_EXP`, 7 days in the template), but cannot restore removed workspace permissions. A user who keeps another workspace is not banned. Reactivation restores membership at the current effective role, using an accepted direct role or the default as the baseline and applying the remaining group mappings. Direct shares and space ownership removed during offboarding are not promised to return. Admin account deletion is a separate workflow; do not use it to move a user between groups.
-- **Deleting a user** removes workspace access and the SCIM record, and blocks new sign-ins if the user has no other workspace. The AppFlowy account itself is retained. A later re-provision creates a new SCIM resource ID.
+- **Deactivating a user** (`active: false`) withdraws that connection's access. If another connection still grants access to the same workspace, the user keeps their membership and AppFlowy recalculates their role. When the last grant ends, AppFlowy removes workspace access and releases any capacity the account no longer needs. If no other workspace remains, a durable authentication update bans the account; after it completes, new sign-ins and session refresh are refused. An existing access token can remain valid until expiry (up to `GOTRUE_JWT_EXP`, 7 days in the template), but cannot restore removed workspace permissions. A user who keeps another workspace is not banned. Reactivation restores membership at the current effective role, using an accepted direct role or the default as the baseline and applying the remaining group mappings. Direct shares and space ownership removed during offboarding are not promised to return. Admin account deletion is a separate workflow; do not use it to move a user between groups.
+- **Deleting a user through SCIM** removes that connection’s SCIM record. The same [offboarding rules](SCIM_OPERATIONS.md#distinguish-removal-deactivation-and-deletion) apply as for deactivation. The AppFlowy account itself is retained. A later re-provision creates a new SCIM resource ID.
 - **Group membership** in a mapped group grants at least the mapped role. Removing a user from a mapped group, renaming or deleting a mapped group, or changing the connection's mappings recomputes the user's role. Unmapped groups do not change roles but remain available as workspace groups for space and page permissions. A background worker applies role changes within a few seconds.
 - **Moving between groups** retains the user account and existing documents. Change the two memberships, keep the user in provisioning scope, and verify the old and new space grants. By default, a Member connection default cannot be downgraded by a Guest group mapping. When direct SCIM roles are enabled, an explicit Member/Guest role replaces that baseline; mapped groups can still elevate it. See [Entra roles, group moves, and data retention](ENTRA_SCIM_AUTO_SYNC.md#step-7-understand-the-role-and-permission-mapping).
 - **Display names** are stored on the connection's SCIM user record. Enable **Sync workspace profile names** to also apply them to this workspace's member profile. The global personal profile remains independent. See [managed-name behavior](SCIM_OPERATIONS.md#enable-managed-names-and-direct-roles).
@@ -351,7 +349,7 @@ Expect `"totalResults":1`. A user created by the IdP must also be deactivated an
 | Create response | Cause |
 | --- | --- |
 | `409` with `scimType: uniqueness` | The `userName` is already provisioned on this connection. |
-| `201`/`200` with `X-AppFlowy-Provisioning-State: waiting_for_seat` | User record accepted; activation waits for capacity. `active` reports current workspace membership, normally `false` while waiting. |
+| `201`/`200` with `X-AppFlowy-Provisioning-State: waiting_for_seat` | User record accepted; activation waits for capacity. `active` reflects access granted by this connection. It is `false` for a first activation that is still waiting, even if another connection already grants access. |
 | `409` with a license message | A non-activation license conflict, or an older server without automatic seat recovery. Check the installed version and license. |
 | `403` | The email belongs to a system administrator or to the workspace owner. |
 | `400 invalidValue` naming an attribute | The IdP maps an attribute that AppFlowy does not store. |

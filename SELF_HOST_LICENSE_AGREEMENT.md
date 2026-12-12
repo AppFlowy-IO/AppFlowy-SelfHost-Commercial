@@ -1,102 +1,149 @@
-APPFLOWY PTE. LTD. SOFTWARE LICENSE AGREEMENT
+# APPFLOWY SELF-HOSTED COMMERCIAL LICENSE AGREEMENT
 
-IMPORTANT: PLEASE READ THIS SOFTWARE LICENSE AGREEMENT ("LICENSE
-AGREEMENT") CAREFULLY BEFORE USING THE APPFLOWY SELF-HOSTED COMMERCIAL
-SOFTWARE ("SOFTWARE"). BY USING THE SOFTWARE, YOU (EITHER AN INDIVIDUAL
-OR A SINGLE ENTITY) AGREE TO BE BOUND BY THE TERMS OF THIS LICENSE
-AGREEMENT. IF YOU DO NOT AGREE TO THE TERMS OF THIS LICENSE AGREEMENT,
-DO NOT USE THE SOFTWARE.
+**Version 2.0**
 
-1. License Grant: Subject to the terms and conditions of this License
-   Agreement, APPFLOWY PTE. LTD. ("Licensor") grants you a
-   non-exclusive, non-transferable license to use the Software for your
-   internal business purposes. This license is granted on a per-server
-   (per-machine) basis.
+This License Agreement ("Agreement") governs your use of the AppFlowy Self-Hosted Commercial Software ("Software") provided by AppFlowy Pte. Ltd. ("Licensor").
 
-2. License Restrictions: a) You shall not copy, modify, distribute, sell,
-lease, sublicense, or transfer the Software or any portion thereof. b)
-You shall not reverse engineer, decompile, or disassemble the Software,
-except to the extent expressly permitted by applicable law. c) You shall
-not remove or alter any proprietary notices or labels on the Software.
+By purchasing, accepting, installing or using the Software after being presented with this Agreement, you agree to its terms. If acting on behalf of an entity, you represent that you have authority to bind that entity. If you do not agree, do not use the Software.
 
-3. License Key:
+## 1. License Grant
 
-   a)  APPFLOWY PTE. LTD. will provide you with a unique license key
-   ("License Key") to activate the Software on a specific server
-   (machine).
-   b)  You agree that the License Key provided to you by APPFLOWY PTE.
-   LTD. will be used exclusively on the designated server (machine)
-   and will not be shared, transferred, or used on any other server
-   (machine) without explicit written permission from APPFLOWY PTE.
-   LTD.
-   c)  Reselling license and custom client are not allowed.
+Subject to this Agreement and payment of applicable fees, Licensor grants you a non-exclusive, non-transferable license to use the Software for internal business or personal purposes during the applicable license term ("License Term").
 
-4. Term and Billing:
+Your license is limited to the instances, named seats, features and other entitlements applicable to your free tier, subscription or order. Each authorized member requires a named seat. Seats may be reassigned after the previous user's access is removed. Accounts may not be shared. Guest access is subject to applicable usage limits.
 
-   a)  The license term for the Software shall be one (1) year,
-   starting from the date of purchase.
-   b)  You agree to pay the annual license fee as specified by
-   Licensor. Failure to make timely payments may result in
-   suspension or termination of the license.
+Licensor may modify, restrict, suspend or discontinue the free tier at any time without prior notice, subject to applicable law.
 
-5. Maintenance and Support:
+## 2. License Restrictions
 
-   a)  Support is offered via email.
-   b)  During the license term, Licensor may provide maintenance and
-   support services for the Software as separately agreed upon or
-   specified in a separate support agreement.
-   c)  Licensor reserves the right to modify or enhance the support
-   services at its sole discretion.
+Except as authorized by Licensor or permitted by applicable law, you shall not:
 
-6. Intellectual Property:
+(a) copy, modify, distribute, sell, resell, lease, sublicense or transfer the proprietary Software;
 
-   a)  You acknowledge that the Software and any accompanying
-   documentation are protected by intellectual property laws and
-   treaties.
-   b)  You agree not to remove or alter any copyright, trademark, or
-   other proprietary rights notices contained in or on the
-   Software.
+(b) reverse engineer, decompile or disassemble the proprietary Software;
 
-7. Disclaimer of Warranty: THE SOFTWARE IS PROVIDED "AS IS" WITHOUT
-   WARRANTY OF ANY KIND. LICENSOR DISCLAIMS ALL WARRANTIES, WHETHER
-   EXPRESS, IMPLIED, OR STATUTORY, INCLUDING BUT NOT LIMITED TO THE
-   IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
-   PURPOSE, AND NON-INFRINGEMENT.
+(c) remove or alter proprietary notices;
 
-8. Limitation of Liability: IN NO EVENT SHALL LICENSOR BE LIABLE FOR
-   ANY INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, CONSEQUENTIAL, OR
-   PUNITIVE DAMAGES ARISING OUT OF OR RELATED TO THIS LICENSE AGREEMENT
-   OR THE USE OF THE SOFTWARE, EVEN IF LICENSOR HAS BEEN ADVISED OF THE
-   POSSIBILITY OF SUCH DAMAGES.
+(d) circumvent license controls or usage limits; or
 
-9. Termination: This License Agreement is effective until terminated.
-   Licensor may terminate this License Agreement immediately upon
-   notice to you if you breach any of the terms and conditions. Upon
-   termination, you must cease all use of the Software and destroy all
-   copies in your possession.
+(e) provide unauthorized third-party access or operate the proprietary Software as a commercial hosting or managed service for third parties.
 
-10. Governing Law: This License Agreement shall be governed by and
-    construed in accordance with the laws of Singapore. Any legal action
-    or proceeding arising under this License Agreement shall be brought
-    exclusively in the courts of Singapore.
+Copies necessary for authorized installation, backup and recovery are permitted. Nothing in this Agreement restricts rights granted under applicable open-source or third-party licenses.
 
-11. Entire Agreement: This License Agreement shall be governed by and
-    construed in accordance with the laws of Singapore. Any legal action
-    or proceeding arising under this License Agreement shall be brought
-    exclusively in the courts of Singapore.
+## 3. License Key
 
-12. No Refund Policy: All fees paid under this License Agreement are
-    non-cancellable and non-refundable, except to the extent required by
-    applicable law (e.g., if the Software is not delivered, is
-    materially defective or not as described, or a mandatory statutory
-    cooling‑off right applies).
+Where required, Licensor shall provide a license key for the licensed instance and subscription entitlements.
 
-If you are an EU/UK consumer, you may have a 14‑day statutory right of
-withdrawal for digital content. By requesting immediate delivery of the
-Software and/or License Key and ticking the checkbox at checkout (or
-prior to key reveal), you expressly consent to immediate performance and
-acknowledge that you lose that withdrawal right once delivery occurs.
+You shall protect the license key and use it only within the authorized deployment. License keys may be reissued for replacement infrastructure with Licensor's approval but do not authorize additional concurrent instances.
 
-By using the Software, you acknowledge that you have read and understood
-this License Agreement and agree to be bound by its terms and
-conditions.
+You are responsible for meeting applicable activation and validation requirements. Certain Software features may require internet connectivity.
+
+## 4. Term, Billing and Renewal
+
+For paid subscriptions, the License Term is twelve months from the applicable subscription commencement date unless otherwise agreed in a separate written agreement.
+
+Fees and entitlements are specified in your subscription or order. Fees are payable in advance and exclude applicable taxes unless otherwise agreed or required by law.
+
+Additional entitlements may be purchased at applicable quoted rates and expire with the existing subscription unless otherwise agreed.
+
+Licensor may revise pricing upon renewal. Renewal is subject to full payment and may be confirmed electronically without a new signed agreement.
+
+## 5. Maintenance and Support
+
+Maintenance, updates and technical support are provided for paid subscriptions in accordance with the applicable subscription or separate written agreement.
+
+Licensor may revise its support procedures and supported Software versions without materially reducing purchased support entitlements during the License Term.
+
+The free tier carries no entitlement to maintenance, updates, security patches or technical support.
+
+Additional professional services are subject to separate agreement and fees.
+
+## 6. Intellectual Property and Customer Data
+
+Licensor and its licensors retain all intellectual property rights in the Software, documentation and related materials. No ownership rights are transferred under this Agreement.
+
+You retain your rights in your data and content.
+
+Licensor is not required to disclose, deliver, transfer or deposit in escrow its proprietary source code, internal development materials or trade secrets, except as required by applicable law.
+
+## 7. Disclaimer of Warranty
+
+Except as expressly agreed and to the maximum extent permitted by applicable law, the Software is provided "AS IS" and "AS AVAILABLE" without express, implied or statutory warranties, including warranties of merchantability, fitness for a particular purpose and non-infringement.
+
+Licensor does not warrant uninterrupted or error-free operation or suitability for your particular business or regulatory requirements.
+
+## 8. Limitation of Liability
+
+To the maximum extent permitted by applicable law, Licensor shall not be liable for lost profits, lost revenue, business interruption, indirect, incidental, special, consequential, exemplary or punitive damages, or loss, corruption or unavailability of data within your self-hosted environment, including recovery and restoration costs.
+
+For paid subscriptions, Licensor's total aggregate liability arising out of or in connection with this Agreement, the Software or related services shall not exceed the fees paid or payable for the annual subscription and related services to which the claim relates. This cap applies collectively to all claims relating to that subscription term.
+
+To the maximum extent permitted by applicable law, Licensor shall have no liability arising out of or in connection with the provision, use, unavailability or discontinuation of the free tier, whether in contract, tort (including negligence) or otherwise.
+
+Nothing in this Agreement excludes or limits liability for fraud, death or personal injury caused by negligence, or any other liability that cannot lawfully be excluded or limited.
+
+## 9. Suspension, Expiry and Termination
+
+Licensor may suspend affected paid entitlements for non-payment, unauthorized use or material security or legal risks, with prior notice where reasonably practicable.
+
+Either party may terminate the applicable subscription for a material breach by the other party that remains uncured for thirty days after written notice, or immediately upon written notice for an irremediable material breach.
+
+Upon expiry or termination, paid functionality may cease or revert to the applicable free tier. You shall cease using functionality for which you no longer hold a valid license. Any grace period is subject to your subscription or separate written agreement.
+
+Expiry or termination does not itself authorize Licensor to delete your self-hosted data.
+
+Accrued payment obligations and provisions intended to survive expiry or termination remain effective.
+
+## 10. Governing Law and Jurisdiction
+
+This Agreement is governed by Singapore law. Disputes are subject to the exclusive jurisdiction of the Singapore courts, subject to mandatory statutory and consumer rights.
+
+## 11. Entire Agreement and Priority
+
+This Agreement, together with applicable subscription terms, order forms and separate written agreements, constitutes the entire agreement concerning the Software.
+
+In the event of a conflict, a separate written agreement signed by the parties prevails.
+
+If any provision is unenforceable, the remaining provisions remain effective. Failure or delay in exercising a right does not constitute a waiver.
+
+## 12. Cancellation and Refunds
+
+Subscription fees are non-cancellable and non-refundable except as expressly agreed in writing or required by applicable law.
+
+Consumers may have a statutory right to withdraw within fourteen days of purchase. Where permitted by applicable law, this right may be lost upon commencement of digital content delivery following the consumer's prior express consent, acknowledgment and legally required confirmation.
+
+Mandatory statutory consumer rights remain unaffected.
+
+## 13. Self-Hosted Deployment
+
+You are responsible for operating, securing and maintaining your self-hosted deployment, including infrastructure, access controls, backups, disaster recovery and Software updates.
+
+You are responsible for your authorized users, lawful use of the Software and regulatory compliance applicable to your deployment.
+
+Unless separately agreed, Licensor does not provide hosting, infrastructure monitoring, managed deployment or disaster recovery services.
+
+## 14. Confidentiality and Data Protection
+
+Each party shall protect the other party's confidential information with reasonable care, use it only for authorized purposes and disclose it only to persons who require access and are subject to confidentiality obligations.
+
+These obligations exclude information that is publicly available without breach, previously lawfully known, independently developed or lawfully received from another source. Legally required disclosures are permitted.
+
+Each party shall comply with applicable data protection laws. You remain responsible for personal data within your self-hosted deployment. Processing by Licensor on your behalf is subject to applicable law and any required data processing agreement.
+
+## 15. Third-Party Services and AI
+
+Unless expressly included in your subscription, you are responsible for selecting, configuring and paying for third-party services, including AI providers, and complying with their applicable terms and data protection requirements.
+
+Licensor is not responsible for customer-selected third-party services, their outputs or independent data processing activities, except to the extent arising from Licensor's own contractual obligations or non-waivable legal liability.
+
+## 16. Version and Amendments
+
+The applicable version of this Agreement is the version accepted at purchase or initial acceptance, unless otherwise agreed in writing.
+
+Licensor may publish updated terms for future purchases and renewals. Updated terms apply to renewals where properly communicated and accepted.
+
+Existing paid License Terms are not subject to retrospective amendments unless agreed by the parties or required by law.
+
+---
+
+Copyright © AppFlowy Pte. Ltd. All rights reserved with respect to proprietary Software.
