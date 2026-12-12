@@ -160,13 +160,19 @@ release, [contact AppFlowy](https://appflowy.com/contact) before you replace the
 
 ### 8. Does the license survive a restore?
 
-Yes. You do not need a new license after a [restore](BACKUP.md#restore-the-server). When the
-restore has finished, open **Upgrade Plan**. If the plan card does not show **Installed**, click
-**Apply License**.
+Yes, if you [restore](BACKUP.md#restore-the-server) to the same installation. The built-in
+backup excludes the private installation identity. A restore preserves the identity already in
+the destination bucket. A backup alone cannot recreate the original ID on a fresh server.
 
-With a license that turns outbound connections off, install the same license text again if
-**Upgrade Plan** does not show it after the restore, for example because the backup is older than
-the license.
+After the restore, open **Upgrade Plan**. If the plan card does not show **Installed**, click
+**Apply License** for an online license. For an offline license, compare the installation ID
+with the one you sent to support. If it matches, reinstall the signed text or request a reissue
+for that ID while the license is active.
+
+If a failed server's private state is lost, contact enterprise support about a replacement.
+A [different installation ID](#10-can-i-use-one-license-on-a-second-server-such-as-staging)
+cannot take over the original license while the old text can still grant access, including
+during the grace period.
 
 ### 9. I run several Cloud replicas. Is that several installations?
 
@@ -179,7 +185,9 @@ installations. If activation is refused because the license is already in use el
 [contact AppFlowy](https://appflowy.com/contact).
 
 A license that turns outbound connections off is issued for one installation ID, so a second
-server needs a separate license. Support cannot reassign a slot while previously issued text
+server needs a separate license. Use a distinct license email for each independent installation.
+Billing keeps only one active subscription per email, which matters for renewals and reissues.
+Support cannot reassign a slot while previously issued text
 can still grant access, including the signed grace period. A complete copy of the private
 installation state and its secrets carries the same ID. Protect those backups and never run a
 restored copy alongside the original as an independent installation.
