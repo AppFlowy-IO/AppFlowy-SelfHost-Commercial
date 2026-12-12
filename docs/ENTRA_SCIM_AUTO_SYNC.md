@@ -15,6 +15,7 @@ delivery; they do not demonstrate the new account-linking or repair workflow.
 
 ## In this guide
 
+- [Monitor provisioning or renew SCIM access automatically (unreleased)](ENTRA_SCIM_OPERATIONS.md)
 - [License and network requirements](#step-1-check-the-license-and-network-requirements)
 - [Create the Entra application](#step-2-create-a-dedicated-enterprise-application)
 - [Connect AppFlowy](#step-3-connect-the-appflowy-scim-endpoint)

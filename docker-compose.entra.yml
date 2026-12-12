@@ -1,0 +1,12 @@
+# Optional Cloud-only overlay. See docs/ENTRA_SCIM_OPERATIONS.md.
+services:
+  appflowy_cloud:
+    environment:
+      APPFLOWY_SCIM_ENTRA_CONFIG_FILE: /run/secrets/appflowy-scim-entra.json
+    volumes:
+      - type: bind
+        source: ${APPFLOWY_SCIM_ENTRA_CONFIG_PATH:-/etc/appflowy/scim-entra.json}
+        target: /run/secrets/appflowy-scim-entra.json
+        read_only: true
+        bind:
+          create_host_path: false

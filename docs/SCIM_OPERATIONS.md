@@ -245,6 +245,8 @@ This does not revoke unrelated workspace access.
 
 ## Check sync status
 
+For Microsoft Entra, the optional [Graph monitor](ENTRA_SCIM_OPERATIONS.md) checks the upstream job and compares assignments. Use the checks below for changes AppFlowy has already received.
+
 In AppFlowy Admin, open **SCIM Provisioning** and select the connection's
 **SCIM groups** count. The monitor compares each received group with the
 corresponding AppFlowy workspace group.
