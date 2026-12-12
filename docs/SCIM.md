@@ -14,7 +14,7 @@ behavior, sync status and **Retry sync**, and assigning a group to a space.
 For on-premises Windows Server AD, use
 [Automatic Windows AD group sync with SCIM](AD_SCIM_AUTO_SYNC.md). It explains the
 connector and AD group changes. For Microsoft Entra ID, use the dedicated
-[Entra auto-sync walkthrough](ENTRA_SCIM_AUTO_SYNC.md).
+[Entra auto-sync walkthrough](ENTRA_SCIM_AUTO_SYNC.md). You can also set up [Entra monitoring and automatic token renewal](ENTRA_SCIM_OPERATIONS.md) on compatible builds.
 
 ## In this guide
 
@@ -150,7 +150,7 @@ curl --include -H 'Authorization: Bearer not-a-real-token' \
 
    ![Copy your SCIM token dialog](../asset/scim_token_dialog.png)
 
-> **The token is shown only once.** Copy it into the IdP now. AppFlowy stores only a hash of it, and the token expires 90 days after it is issued. Rotate it before then to avoid a provisioning outage.
+> **The static token is shown only once.** If your provider uses it, copy it now and rotate it before it expires in 90 days. AppFlowy stores only a hash. [Entra workload identity](ENTRA_SCIM_OPERATIONS.md#2-prepare-workload-identity) uses separate short-lived tokens.
 
 The new connection appears in the **SCIM Connections** table with its default role, mapping count, managed-user settings, and status. See [managed names and direct roles](SCIM_OPERATIONS.md#enable-managed-names-and-direct-roles) for the current controls and precedence. The **Token expires** and **Created** columns are further right; scroll the table if the window is narrow.
 
