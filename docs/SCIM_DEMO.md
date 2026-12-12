@@ -532,6 +532,7 @@ Open the enterprise app’s **Provisioning → Connectivity → Select authentic
 
 | If you need this | What the tested setup allows |
 | --- | --- |
+| Change a sign-in email after a surname or domain change | SCIM can update a surname or display name. The [sign-in email](SCIM_OPERATIONS.md#supported-attributes-and-limits) (`userName`) stays fixed. Do not delete and recreate the account to rename it. |
 | Some groups edit, some groups view, and everyone else is denied in the same space | Ordinary members of a Custom space share one permission level. This example lets the editor groups edit and other non-Guest workspace members view. |
 | Only selected groups can create spaces or workspaces | The tested clients cannot reserve workspace creation for Admin or space creation for Admin and W_RH_edit. The View and Edit checks above cover existing documents. |
 | Admin automatically edits every existing and future space | Grant access on each shared space. Workspace Owner alone gives no blanket access to Private spaces. Promotion and demotion leave explicit ownership of existing Custom spaces in place. |
