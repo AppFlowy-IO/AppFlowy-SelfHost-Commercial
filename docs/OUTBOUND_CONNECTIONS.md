@@ -67,7 +67,9 @@ Self-hosted Cloud never sends mobile push notifications through Firebase, even w
 
 ### A license that turns outbound connections off
 
-[Contact enterprise support](https://appflowy.com/contact) for a license issued to the installation ID shown by **Admin → Upgrade Plan → Install license from text**. See [License Q&A](LICENSE_QA.md#5-can-i-activate-a-license-without-internet-access).
+To activate without contacting `beta.appflowy.cloud`, sign in to Admin and open `https://your-host/console/upgrade-plan?outbound_off=true` directly. This page skips Billing lookups even with a saved Billing session. Select **Install license from text** and [contact enterprise support](https://appflowy.com/contact) for a license issued to the displayed installation ID. Paste the signed text on the same page. See [License Q&A](LICENSE_QA.md#5-can-i-activate-a-license-without-internet-access).
+
+The link controls this page only. It cannot grant paid access or turn off traffic from other services. Use the deployment setting for isolation from first boot. Keep it enabled during activation and renewal.
 
 - Cloud checks the signature and installation ID locally. It skips public address discovery, binding, verification, refresh, usage enrollment and reports. Admin uses local data and Cloud refuses calls to `/api/commercial/billing/`. Pasting ordinary license text cannot initiate a bind while the offline restriction is installed.
 - Installation waits for Billing operations already in progress to finish before committing the restriction. Each retry needs permission again. The previous reporting credential is retired during installation. Removing the offline license alone cannot restore that credential.

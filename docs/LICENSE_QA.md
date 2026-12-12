@@ -100,13 +100,17 @@ many installations as it allows.
 Yes, with a license that turns outbound connections off. To get one,
 [contact AppFlowy enterprise support](https://appflowy.com/contact).
 
-The signed license turns off AppFlowy’s Billing and optional external requests when installed.
-For isolation **before activation**, set `APPFLOWY_OUTBOUND_OFF=true` for Compose or Swarm,
-or `global.outboundOff=true` for Helm, before first boot. The default is `false`, so opening
-**Upgrade Plan** can contact Billing until the license is installed. Check the
-[network and image requirements](OUTBOUND_CONNECTIONS.md#choose-the-network-before-starting).
+Cloud verifies the signed text and the installation ID locally. You do not need to sign in
+to Billing or allow access to `beta.appflowy.cloud` to activate or renew this license.
 
-1. Open **Upgrade Plan** in Admin. The offline page works without a Billing sign-in.
+For isolation **from first boot**, set `APPFLOWY_OUTBOUND_OFF=true` for Compose or Swarm,
+or `global.outboundOff=true` for Helm. Keep it on during activation. The default is `false`.
+Check the [network and image requirements](OUTBOUND_CONNECTIONS.md#choose-the-network-before-starting).
+
+1. Sign in to your own Admin console and open
+   `https://your-host/console/upgrade-plan?outbound_off=true` directly. This page skips plan
+   and account requests even before the first license is installed. On a connected installation,
+   opening the regular **Upgrade Plan** page can contact Billing until you install the license.
 2. Click **Install license from text** and copy **This server's installation ID**. If the button
    is missing, your release does not support these licenses yet: enterprise support tells you
    which release to install.
@@ -114,8 +118,9 @@ or `global.outboundOff=true` for Helm, before first boot. The default is `false`
    <img src="assets/license-qa/install-license-from-text.png" alt="Install license from text dialog with this server's installation ID above the License box" width="512">
 
 3. Send the installation ID to enterprise support. They send back a license text issued for it.
-4. Paste the license text into **License** and click **Install license**. Your server checks the
-   license itself and sends nothing.
+4. Paste the license text into **License** and click **Install license**. The local setup page
+   accepts only a signed offline license for this installation. It rejects an ordinary online
+   license or text issued for a different installation without trying online activation.
 5. Check that **Upgrade Plan** shows **Installed license** with **Outbound connection off**.
 
    <img src="assets/license-qa/installed-license-outbound-off.png" alt="Upgrade Plan showing the installed license with the Outbound connection off badge" width="720">
