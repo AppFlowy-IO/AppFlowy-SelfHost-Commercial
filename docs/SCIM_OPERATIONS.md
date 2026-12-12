@@ -185,11 +185,11 @@ Use this when someone changes their surname or your company moves to a new domai
 AppFlowy keeps the same account, documents, workspace memberships, groups and page access.
 Changing a display name alone needs no email change.
 
-**Availability** — Off by default. Use releases that include both
-[GoTrue #20](https://github.com/AppFlowy-IO/auth/pull/20) and
-[Cloud #1827](https://github.com/AppFlowy-IO/AppFlowy-Cloud-Premium/pull/1827).
-Upgrade GoTrue first, then Cloud. Wait for all replicas and their database migrations to finish.
-The two services must use the same PostgreSQL database.
+**Off by default.** Use releases that include [GoTrue #20](https://github.com/AppFlowy-IO/auth/pull/20)
+and [Cloud and Backup #1827](https://github.com/AppFlowy-IO/AppFlowy-Cloud-Premium/pull/1827).
+If you use AppFlowy Backup, upgrade it first so it can restore backups taken after the upgrade.
+Then upgrade GoTrue and Cloud, in that order. They must use the same PostgreSQL database.
+Wait for all replicas and migrations to finish before enabling email changes.
 
 ### 1. Pick the directory that manages the address
 
