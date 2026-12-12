@@ -249,6 +249,10 @@ Check that `id` and `externalId` stayed the same and that `userName` and `emails
 new address. Sign in again and open an existing page. Existing refresh sessions and recovery
 links are cleared. Access tokens already issued can remain valid until they expire.
 
+For a company-wide domain change, sync a small pilot group first. Check the results,
+then proceed in batches. Each rename checks for conflicting invitations and permissions.
+Monitor sync errors and database load before expanding the rollout.
+
 | If the update fails | What to check |
 | --- | --- |
 | 400 | Check the versions, domain policy, active membership, current email and stable ID. For PUT include the original `externalId` and the complete profile. |
