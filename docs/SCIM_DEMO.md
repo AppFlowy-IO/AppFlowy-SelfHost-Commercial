@@ -408,7 +408,7 @@ You can start here after the [prerequisites](#1-prepare-the-demo). You don't nee
 | AppFlowy Projects Staff | Staff Designers | Staff | Projects | Member |
 | AppFlowy Projects Partners | Partner Designers | Partners | Projects | Member |
 
-Each walkthrough plays inline. Select it for the full-size MP4.
+The previews play automatically. Select a preview to download the full-size MP4 and pause or replay any step.
 
 ### Prepare the workspace and both apps
 
@@ -416,7 +416,7 @@ Each walkthrough plays inline. Select it for the full-size MP4.
 2. In Entra, use one ordinary test user for Jamie. Under **Groups → New group**, create the two **Security** groups in the table. Choose **Assigned** and add Jamie directly to both.
 3. Go to **Enterprise apps → New application → Create your own application**. Choose the non-gallery option and create each app. In each one, open **Users and groups → Add user/group**, select just its group and choose **Assign**.
 
-[![Create Projects, add Jamie to both Entra groups and assign each group to its own enterprise app](assets/scim-demo-projects/projects-workspace-and-apps.webp)](assets/scim-demo-projects/projects-workspace-and-apps.mp4)
+[![Create Projects, add Jamie to both Entra groups and assign each group to its own enterprise app](assets/scim-demo-projects/projects-workspace-and-apps.webp)](assets/scim-demo-projects/projects-workspace-and-apps.mp4?raw=1)
 
 ### Add the second connection in Admin
 
@@ -427,7 +427,7 @@ Each walkthrough plays inline. Select it for the full-size MP4.
 
 **Use the same Tenant URL and a different token for each app.** The token tells AppFlowy which connection is sending a change. If the list of existing connections changes while you're setting up Partners, refresh and review it again.
 
-[![Choose Projects for both connections, confirm Staff and turn on profile names](assets/scim-demo-projects/projects-add-connections.webp)](assets/scim-demo-projects/projects-add-connections.mp4)
+[![Choose Projects for both connections, confirm Staff and turn on profile names](assets/scim-demo-projects/projects-add-connections.webp)](assets/scim-demo-projects/projects-add-connections.mp4?raw=1)
 
 <details>
 <summary>Check the confirmation and the two saved connections</summary>
@@ -446,7 +446,7 @@ Follow these steps first in **AppFlowy Projects Staff**, then in **AppFlowy Proj
 2. In **Properties**, confirm **Sync only assigned users and groups**. Under **Attribute mapping**, check **Users** and **Groups** against the [mapping tables](ENTRA_SCIM_AUTO_SYNC.md#step-4-limit-mappings-and-assignment-scope). Both apps must send the same stable sign-in email as `userName`. We used `userPrincipalName` for Jamie and mapped `objectId` to `externalId`.
 3. Save the mappings. In **Overview**, select **Start provisioning → Yes**. Refresh until **Initial sync completed** appears. Each app should report **1 user** and **1 group**.
 
-[![Test the connection, limit the scope, check both mappings and start provisioning](assets/scim-demo-projects/projects-start-sync.webp)](assets/scim-demo-projects/projects-start-sync.mp4)
+[![Test the connection, limit the scope, check both mappings and start provisioning](assets/scim-demo-projects/projects-start-sync.webp)](assets/scim-demo-projects/projects-start-sync.mp4?raw=1)
 
 ### Check the result in Admin and Web
 
@@ -454,7 +454,7 @@ Follow these steps first in **AppFlowy Projects Staff**, then in **AppFlowy Proj
 2. In AppFlowy Web, open **Projects → Settings → People → Members**. The list showed the setup owner and a single **Member** entry for Jamie. The two assignments use one AppFlowy user seat.
 3. Open **Groups**. Use the pencil beside each group to check that Jamie appears in both. The labels `Staff #1` and `Partners #2` identify the source of each group. Your numbers may differ.
 
-[![Check each connection in Admin, then find Jamie once under Members and in both groups in Web](assets/scim-demo-projects/projects-verify-sync.webp)](assets/scim-demo-projects/projects-verify-sync.mp4)
+[![Check each connection in Admin, then find Jamie once under Members and in both groups in Web](assets/scim-demo-projects/projects-verify-sync.webp)](assets/scim-demo-projects/projects-verify-sync.mp4?raw=1)
 
 <details>
 <summary>Compare the results in Entra, Admin and Web</summary>
@@ -478,7 +478,7 @@ If both groups appear under one connection, check that each Entra app has its ow
 2. In **Staff Studio → Manage Space → Members**, search for `Designers`. [Check the connection label](assets/scim-demo-projects/group-picker.png) and choose **Add** beside `Staff Designers (Staff #1)`. Keep **Space member** as the role.
 3. In **Partner Studio**, repeat with `Partner Designers (Partners #2)`. We verified both grants in Web as the workspace owner.
 
-[![Set Custom permissions and add the matching group to each space](assets/scim-demo-projects/projects-space-access.webp)](assets/scim-demo-projects/projects-space-access.mp4)
+[![Set Custom permissions and add the matching group to each space](assets/scim-demo-projects/projects-space-access.webp)](assets/scim-demo-projects/projects-space-access.mp4?raw=1)
 
 To check access as Jamie, first allow Jamie to use your [sign-in app](#sign-in-with-microsoft). With both grants, Jamie should be able to edit both spaces. If you move someone between directories, **confirm the destination has synced first**. A person keeps their workspace membership while another connection still grants access. [How role changes and offboarding work](SCIM_OPERATIONS.md#distinguish-removal-deactivation-and-deletion)
 
