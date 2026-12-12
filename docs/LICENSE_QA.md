@@ -169,10 +169,12 @@ After the restore, open **Upgrade Plan**. If the plan card does not show **Insta
 with the one you sent to support. If it matches, reinstall the signed text or request a reissue
 for that ID while the license is active.
 
-If a failed server's private state is lost, contact enterprise support about a replacement.
-A [different installation ID](#10-can-i-use-one-license-on-a-second-server-such-as-staging)
-cannot take over the original license while the old text can still grant access, including
-during the grace period.
+If the private identity is lost, the replacement gets a new installation ID. The original
+server could still use its signed text if it restarted, because it checks the license locally.
+Billing reserves the license for the original ID through the
+[grace period](#12-what-happens-when-the-license-expires).
+For immediate access on the replacement, send its new ID to enterprise support to request a
+separate license.
 
 ### 9. I run several Cloud replicas. Is that several installations?
 
@@ -187,10 +189,12 @@ installations. If activation is refused because the license is already in use el
 A license that turns outbound connections off is issued for one installation ID, so a second
 server needs a separate license. Use a distinct license email for each independent installation.
 Billing keeps only one active subscription per email, which matters for renewals and reissues.
-Support cannot reassign a slot while previously issued text
-can still grant access, including the signed grace period. A complete copy of the private
-installation state and its secrets carries the same ID. Protect those backups and never run a
-restored copy alongside the original as an independent installation.
+Support can release a slot only after all previously issued copies have passed their signed
+deadlines, including grace. Renew the expired license before requesting new text for another
+installation.
+
+A complete copy of the private installation state and its secrets carries the same ID. Protect
+those backups and never run a restored copy alongside the original as an independent installation.
 
 ### 11. What if I have to change the server address, the bucket or the JWT secret?
 
@@ -208,15 +212,18 @@ state, or ask enterprise support about the new installation.
 
 ### 12. What happens when the license expires?
 
-The server goes back to the Community limits: 1 member, 3 guests, and no paid features. Nothing is
-deleted. For sign-in and SCIM, see
-[what a license expiry turns off](AUTHENTICATION.md#notes-that-apply-to-every-method).
+New and reissued offline licenses keep their paid limits and features for **30 days after expiry**.
+If your installed license grants 90 days, that deadline still applies until you replace it. During the grace period,
+**Upgrade Plan** shows the expiry date and the end of the grace period. Install the renewed
+license text before the second date to avoid an interruption.
 
-After you renew, the limits of your plan come back automatically.
+When the grace period ends, or at expiry for a license without a grace period, the server
+returns to Community limits of 1 member, 3 guests and no paid features. The downgrade preserves
+existing user accounts and data. An installed offline license continues to block automatic
+external requests. See [how the downgrade affects sign-in and SCIM](AUTHENTICATION.md#notes-that-apply-to-every-method).
 
-A license that turns outbound connections off keeps its limits and features for 90 days after its
-expiry date, and **Upgrade Plan** shows both dates during that time. Install the renewed license
-text before the 90 days end. After that, the Community limits apply until you install it.
+An online renewal applies automatically. For an offline renewal, [install the new license
+text](#13-how-do-i-apply-a-renewal-or-a-seat-change-right-away) to restore paid access.
 
 ### 13. How do I apply a renewal or a seat change right away?
 
