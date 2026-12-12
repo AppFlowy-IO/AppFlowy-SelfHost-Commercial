@@ -213,8 +213,8 @@ gotrue:
 
   image:
     repository: appflowyinc/gotrue
-    tag: "0.22.4"
-    digest: sha256:879b148dfe9e5f64201de1dd5d2177b1aed929795708696c526cba519109a8a0
+    tag: "0.22.10"
+    digest: sha256:d44fd0558664b07818bbaf7cd25c9a8c02071892a104e456067cd376222fece9
     pullPolicy: IfNotPresent
 
   service:
@@ -344,8 +344,8 @@ appflowy-cloud:
 
   image:
     repository: appflowyinc/appflowy_cloud
-    tag: "0.22.8"
-    digest: sha256:9bd75a417fb48e35befc4b7c5bb55cb0ac5986c68f7536aa8a0681bdec233ab8
+    tag: "0.22.10"
+    digest: sha256:44dcfb23635aef5f63f929071016b34d8b71d4fe5039bbcd0d71892e6babe87d
     pullPolicy: IfNotPresent
 
   service:
@@ -444,8 +444,8 @@ appflowy-worker:
 
   image:
     repository: appflowyinc/appflowy_worker
-    tag: "0.22.8"
-    digest: sha256:85dedf66da8f8d73db14a5df1f943e49e94426a087360ae102bddf1204f42dcb
+    tag: "0.22.10"
+    digest: sha256:40cae25657e8083f2ed48bdfae55e5658650e1a54c4d44ae65339b408d8038e3
     pullPolicy: IfNotPresent
 
   service:
@@ -491,8 +491,8 @@ appflowy-search:
   replicaCount: 1
   image:
     repository: appflowyinc/appflowy_search
-    tag: "0.22.8"
-    digest: sha256:f74e75317bfdfd822e5aaa8ef12322807ff1d0a43745c8cbe9105a1478b33990
+    tag: "0.22.10"
+    digest: sha256:ef0fe213f3455bb5b0c2681e700b284eb770b2eb9bd2e87bb78cfb492505b4ab
     pullPolicy: IfNotPresent
   service:
     type: ClusterIP
@@ -615,8 +615,8 @@ appflowy-ai:
 
   image:
     repository: appflowyinc/appflowy_ai
-    tag: "0.22.8"
-    digest: sha256:4d8156b22af0d6ce3040878b30a3feee11280d1f6268fd90276860a8c6859b01
+    tag: "0.22.10"
+    digest: sha256:d72bacc7eed0ecd664b67654e46a1e3d9d07e7365300685a8213593131d99840
     pullPolicy: IfNotPresent
 
   service:
@@ -681,8 +681,8 @@ appflowy-mcp:
 
   image:
     repository: appflowyinc/appflowy_mcp
-    tag: "0.22.8"
-    digest: sha256:724074198b25314b562725d68189d8ca01686efe37e198056bf8715dcde497dd
+    tag: "0.22.10"
+    digest: sha256:866676276cd1e06b4b32605f38f5f15fa595fa6353cf5387247562364aa5f515
     pullPolicy: IfNotPresent
 
   service:
