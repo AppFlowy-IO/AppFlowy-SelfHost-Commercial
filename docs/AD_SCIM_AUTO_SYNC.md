@@ -304,14 +304,14 @@ do not expect the deleted group's old space/page grants to return.
 
 ### Deactivate or remove a user's application access
 
-Use a separate disposable user to verify the full offboarding path: disable the
-AD account or remove its AppFlowy-Access membership, then check the imported active
+Use a disposable user who receives workspace access only through this connection.
+Disable the AD account or remove its AppFlowy-Access membership, then check the imported active
 state/application eligibility and the resulting SCIM deactivation/deletion.
 Confirm that AppFlowy workspace access is removed. Do not infer successful
 offboarding from a failed AD login or an empty permission group alone.
 
-Deactivating or deleting a User through SCIM removes workspace access. Existing
-session behavior is documented under [SCIM provisioning](SCIM.md#how-provisioning-works).
+If another connection also grants access to the same workspace, the person keeps
+their membership. See [SCIM offboarding and sessions](SCIM_OPERATIONS.md#distinguish-removal-deactivation-and-deletion).
 
 ## Step 7: Check status and assign space permissions
 

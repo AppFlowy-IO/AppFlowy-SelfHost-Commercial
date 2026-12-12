@@ -763,12 +763,14 @@ the evidence of the real provider workflow.
 
 ## Group removal, deactivation, and deletion are different operations
 
+If [two apps provision the same workspace](SCIM_DEMO.md#7-connect-two-apps-to-one-workspace), each app manages its own assignments. Workspace offboarding happens only when the last connection granting access withdraws it.
+
 | Operation delivered to AppFlowy | Account and data behavior | Access behavior |
 | --- | --- | --- |
 | Remove a member from `/Groups/{id}` | Same SCIM User and AppFlowy account; existing pages remain | Remove that group's grant and recompute the strongest remaining workspace role. Other grants may still allow access. |
 | Delete `/Groups/{id}` | Remove the group principal; retain users and pages | Remove grants from that group. Recompute roles for affected users. |
-| Set `/Users/{id}` to `active:false` | Retain the SCIM resource and global account | Remove the connection's workspace membership and dependent access grants; release the seat. The authentication account may be banned when it has no other workspace. |
-| Delete `/Users/{id}` through SCIM | Remove the SCIM resource; retain the underlying AppFlowy account | Offboard from the provisioned workspace. A later provisioning request has a new SCIM resource ID. |
+| Set `/Users/{id}` to `active:false` | Retain the SCIM resource and global account | Withdraw that connection’s grant and recalculate access. Release capacity the account no longer needs. The account may be banned when it has no remaining workspace. |
+| Delete `/Users/{id}` through SCIM | Remove the SCIM resource; retain the underlying AppFlowy account | Withdraw that connection’s grant. A later provisioning request has a new SCIM resource ID. |
 | Delete an account in AppFlowy Admin | A separate account-deletion workflow | Do not use it to move a user between groups or as a substitute for SCIM deactivation. |
 
 Deactivation is an access-removal workflow. Reactivating the same retained SCIM
