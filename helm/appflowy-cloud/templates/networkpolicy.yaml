@@ -72,6 +72,7 @@ spec:
           port: 53
         - protocol: TCP
           port: 53
+    {{- if not .Values.global.outboundOff }}
     # Allow external HTTPS (for OAuth, SMTP, AI APIs)
     - to:
         - ipBlock:
@@ -87,6 +88,7 @@ spec:
           port: 465
         - protocol: TCP
           port: 587
+    {{- end }}
 ---
 # Allow PostgreSQL access
 apiVersion: networking.k8s.io/v1

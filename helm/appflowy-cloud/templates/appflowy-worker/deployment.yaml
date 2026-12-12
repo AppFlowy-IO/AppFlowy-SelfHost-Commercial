@@ -43,6 +43,8 @@ spec:
               protocol: TCP
           {{- end }}
           env:
+            - name: APPFLOWY_OUTBOUND_OFF
+              value: {{ .Values.global.outboundOff | quote }}
             {{- include "appflowy.backup.redisSelection" . | nindent 12 }}
             # Application configuration
             - name: RUST_LOG

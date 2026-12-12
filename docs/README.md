@@ -20,6 +20,7 @@ operational limits.
 | Validate deployment configuration in CI | [Deployment CI](deployment-ci.md) |
 | Redeem a license invitation | [Invitation code](LICENSE_INVITE_CODE.md) |
 | Understand how a license is activated, checked, and kept when the server moves | [License Q&A](LICENSE_QA.md) |
+| License a server that has no connection to AppFlowy | [License Q&A](LICENSE_QA.md#5-can-i-activate-a-license-without-internet-access) |
 | Manage your billing card | [Billing Q&A](BILLING_QA.md) |
 
 ## Set up sign-in and automatic provisioning
