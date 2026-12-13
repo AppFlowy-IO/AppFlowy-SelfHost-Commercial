@@ -143,7 +143,8 @@ explains the corresponding Entra controls.
 2. Add a provider, select **Microsoft Entra ID (Azure AD)**, and enter the
    **App Federation Metadata Url** copied from Entra.
 3. Configure the email domains used to select this provider from AppFlowy's SAML
-   sign-in form. Each domain can select only one provider.
+   sign-in form. If another provider already uses the domain, leave the field
+   empty and [add both providers to the verified domain](MANAGED_DOMAINS.md).
 4. Save and confirm that the provider appears in the list.
 
 <a href="assets/entra-id-saml/05-admin-saml-provider.png"><img src="assets/entra-id-saml/05-admin-saml-provider.png" alt="Add Microsoft Entra ID as a SAML provider in AppFlowy Admin" width="640"></a>

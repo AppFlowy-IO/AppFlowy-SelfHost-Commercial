@@ -747,6 +747,9 @@ The December 11, 2026 membership checks and sign-in recordings used Entra ID P1,
 
 ### Microsoft sign-in
 
+This walkthrough uses Microsoft OIDC. To require SAML instead, first
+[set up Entra SAML](Entra_ID_SAML.md), then [verify your domain and set a sign-in policy](MANAGED_DOMAINS.md).
+
 | Term | Meaning in this guide |
 | --- | --- |
 | OIDC / OAuth | OpenID Connect (OIDC) uses OAuth to let Microsoft verify who is signing in. This demo uses **OIDC** in AppFlowy’s **OIDC / OAuth** menu. |

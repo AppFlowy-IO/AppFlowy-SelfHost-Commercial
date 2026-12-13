@@ -270,7 +270,7 @@ SCIM does not authenticate. A provisioned user signs in with the same email addr
 
 - **OIDC / OAuth** and **LDAP** resolve the account by email, so the user lands in the SCIM workspace with the provisioned role and no additional seat is consumed.
 - **SAML** can use the original SCIM account through opt-in [SCIM–SAML account linking](SCIM_SAML_ACCOUNT_LINKING.md). An administrator selects the trusted provider on the SCIM connection; the first eligible sign-in matches within that connection, then saves the provider and subject against the original account. This feature is unreleased and requires coordinated Cloud, GoTrue, and Admin Frontend upgrades. Older images and unlinked providers retain separate-provider accounts. Do not rely on the same email alone to join them or delete a provisioned account to fix a duplicate.
-- **Continue with email** is always offered on the sign-in page as well, and provisioned accounts can use it.
+- **Continue with email** is available by default. If a [managed domain](MANAGED_DOMAINS.md) requires SAML, employees must use the selected provider.
 
 ## Supported SCIM 2.0 surface
 
