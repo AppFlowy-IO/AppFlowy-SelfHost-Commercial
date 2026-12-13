@@ -137,7 +137,7 @@ https://github.com/user-attachments/assets/9ada876d-6821-474c-9e05-ffc80bc1394f
 
 <a href="assets/scim-demo-walkthrough/entra-scope.png"><img src="assets/scim-demo-walkthrough/entra-scope.png" width="560" alt="Provisioning scope set to Sync only assigned users and groups"></a>
 
-Static tokens expire after 90 days. [Rotate them before expiry](ENTRA_SCIM_AUTO_SYNC.md#step-10-recover-after-rotating-the-scim-token) or [check for automatic renewal](#renew-scim-access-automatically). Rotation immediately invalidates the previous token.
+Static tokens expire after 90 days. [Rotate them before expiry](ENTRA_SCIM_AUTO_SYNC.md#step-10-recover-after-rotating-the-scim-token) or [switch to automatic renewal](#renew-scim-access-automatically). Rotating a static token immediately invalidates its previous value.
 
 ## 3. Check synchronization
 
@@ -521,14 +521,14 @@ When moving someone between directories, **confirm the destination has synced fi
 
 ## 8. Monitor Entra and renew SCIM access
 
-**Monitoring** checks whether Entra ran a provisioning job. **Automatic renewal** lets Entra request short-lived SCIM tokens. You can use either feature independently. Neither changes how people sign in.
+Choose either exercise. [Monitoring](#monitor-provisioning) lets you see when Entra last ran a sync. [Automatic renewal](#renew-scim-access-automatically) lets Entra keep syncing without a new static token every 90 days. Neither changes how people sign in.
+
+### Monitor provisioning
 
 We tested monitoring on a pre-release build of **Cloud 0.22.12** with **Admin 0.22.6**. Check that your Cloud build supports [Entra monitoring](ENTRA_SCIM_OPERATIONS.md). In **AppFlowy Admin → Authentication → SCIM Provisioning**, look for **Microsoft Entra** under the connection name.
 
 - **Existing connection** — Keep the current job settings. Use your own connection, group names and expected member counts below.
 - **New test** — Create a workspace and one Member connection named **SCIM Lab**. Create one non-gallery enterprise app named **AppFlowy SCIM Lab**. Assign only **SCIM Lab Editors**, a security group with one direct member other than the owner. Follow [step 2](#start-provisioning) through the scope and mappings. Stop before **Start provisioning**.
-
-### Monitor provisioning
 
 1. In the provisioning app, open **Provisioning → Overview**. Copy **Service principal object id** and **Job ID**.
 2. Under **App registrations**, register a separate single-tenant app to read job status. The video calls it **AppFlowy SCIM Lab Reader**. In **Overview**, copy its **Directory (tenant) ID** and **Application (client) ID**.
@@ -556,22 +556,63 @@ A successful cycle doesn’t prove that every assignment arrived. **Last directo
 
 ### Renew SCIM access automatically
 
-Entra can request a fresh access token automatically. This works independently of Graph monitoring. Open the enterprise app’s **Provisioning → Connectivity → Select authentication method**.
+With **OAuth2 client credentials grant**, Entra uses a dedicated secret to request short-lived access tokens from AppFlowy. It requests new tokens as needed. You still [rotate the client secret](ENTRA_SCIM_OPERATIONS.md#6-rotate-the-client-secret-or-switch-back) yourself.
 
-[![Check the renewal settings in Admin and the available authentication methods in Entra](assets/scim-demo-lab/scim-lab-renewal-check.webp)](assets/scim-demo-lab/scim-lab-renewal-check.mp4?raw=1)
+We tested this with **Cloud 0.22.17** (pre-release), **Admin 0.22.7** and **Web 0.22.6**. You can skip the monitoring setup above. If you already have a working connection, follow the [switching instructions](ENTRA_SCIM_OPERATIONS.md#4-test-the-connection) instead of creating a lab.
 
-At **0:12**, SCIM Lab offers **Bearer authentication** and **OAuth2 client credentials grant**. This earlier recording checks the menu. We haven’t verified live renewal in this app.
+#### Connect a new app
 
-**Try OAuth2 client credentials** on a test connection. Keep the static token available for rollback.
+1. Create a **Renewal Lab** workspace. In **AppFlowy Admin → SCIM Provisioning → Add connection**, enter **Renewal Lab** and select that workspace. Keep **Member**, leave group role mappings empty and click **Create connection**. Store the one-time static token privately for fallback.
+2. Have your operator [generate a dedicated secret](ENTRA_SCIM_OPERATIONS.md#oauth2-client-credentials-grant) and [configure Cloud](ENTRA_SCIM_OPERATIONS.md#3-configure-cloud) with its hash. In **AppFlowy Admin → SCIM Provisioning**, select **Microsoft Entra** under **Renewal Lab**. Check that **OAuth2 client credentials grant** says **Configured in Cloud**.
+3. In Entra, create a [non-gallery enterprise app](ENTRA_SCIM_AUTO_SYNC.md#step-2-create-a-dedicated-enterprise-application) called **AppFlowy Renewal Lab**. Open **Provisioning → New configuration** and choose **OAuth2 client credentials grant**.
 
-1. In **AppFlowy Admin → SCIM Provisioning → Microsoft Entra**, find **OAuth2 client credentials grant** under **Automatic token renewal**. If it’s missing, check your [Cloud and Admin builds](ENTRA_SCIM_OPERATIONS.md) before changing Entra.
-2. Ask your operator to [generate a secret for this connection](ENTRA_SCIM_OPERATIONS.md#oauth2-client-credentials-grant) and [configure Cloud with its hash](ENTRA_SCIM_OPERATIONS.md#3-configure-cloud). Reopen **Microsoft Entra** and check for **Configured in Cloud**.
-3. In Entra, select **OAuth2 client credentials grant**. Copy **Client identifier**, **Token endpoint** and **Tenant URL** from Admin. Keep the [compatibility flag](#start-provisioning) on the Tenant URL. Enter the **original secret** in **Client Secret**. Select **Test connection** and save after it succeeds.
-4. Sync a test group and confirm it in AppFlowy. Wait more than one hour, add a second test member in Entra and [check that the change arrives](ENTRA_SCIM_OPERATIONS.md#4-test-the-connection) without replacing a token.
+| Entra field | What to enter |
+| --- | --- |
+| Tenant URL | Copy **Tenant URL** from Admin and append `?aadOptscim062020` once. |
+| OAuth token endpoint | Copy **Token endpoint** exactly. It ends in `/scim/v2/token`. |
+| Client identifier | Copy **Client identifier** from Admin. This is the SCIM connection ID. |
+| Client secret | Enter the original secret from step 2. Keep the hash in Cloud. |
+| How credentials are sent | Keep **Header** selected. |
+| Scope | Leave blank. Choose who syncs separately under **Provisioning scope**. |
 
-**Other options** include [Workload Identity Federation](ENTRA_SCIM_OPERATIONS.md#workload-identity-federation) if Entra offers it, or **Bearer authentication** with [manual rotation](ENTRA_SCIM_AUTO_SYNC.md#step-10-recover-after-rotating-the-scim-token) before the 90-day token expires.
+Select **Test connection**. When Entra confirms success, select **Create**. Leave provisioning stopped until you finish the next steps.
 
-Entra renews temporary SCIM tokens only. Manage the [SCIM client secret](ENTRA_SCIM_OPERATIONS.md#6-rotate-the-client-secret-or-switch-back) and the Graph reader secret separately. The expiry date in Admin applies to the static token.
+[![Find the OAuth settings in Admin, enter them in Entra and test the connection](assets/scim-demo-lab/renewal-setup.webp)](assets/scim-demo-lab/renewal-setup.mp4?raw=1)
+
+<details>
+<summary>Compare the Cloud setting and the Entra connection test</summary>
+
+| AppFlowy Admin | Microsoft Entra |
+| --- | --- |
+| <a href="assets/scim-demo-lab/renewal-cloud.png"><img src="assets/scim-demo-lab/renewal-cloud.png" width="410" alt="OAuth2 client credentials grant shows Configured in Cloud"></a> | <a href="assets/scim-demo-lab/renewal-connection.png"><img src="assets/scim-demo-lab/renewal-connection.png" width="410" alt="Entra reports a successful test with Header selected and Scope empty"></a> |
+
+</details>
+
+#### Start with one member
+
+1. In Entra, confirm **Overview → Properties → Sync only assigned users and groups**. Under **Attribute mapping**, save the [four user mappings and three group mappings](ENTRA_SCIM_AUTO_SYNC.md#step-4-limit-mappings-and-assignment-scope).
+2. Create an **Assigned** security group called **Renewal Lab Members** with one direct test member. In the app, open **Users and groups → Add user/group**, select only that group and choose **Assign**.
+3. Choose **Overview → Start provisioning → Yes**. After the first cycle, open **1 SCIM group** under **Renewal Lab** in AppFlowy Admin. Look for **Synced** and **1 / 1 eligible**.
+
+[![Check scope and mappings, assign the group and verify the first member in Admin and Web](assets/scim-demo-lab/renewal-start.webp)](assets/scim-demo-lab/renewal-start.mp4?raw=1)
+
+#### Verify renewal after an hour
+
+Note the first sync time, then wait **more than one hour**. In **Entra ID → Groups → Renewal Lab Members → Members**, select **Add members** and add a second test user. Wait for the next scheduled sync. Leave the credentials unchanged and skip **Test connection** and **Provision on demand**.
+
+**Entra delivered the second membership change 72 minutes after the first sync.** No one entered another token. Cloud recorded one more successful token request during that interval.
+
+| Where we checked | First sync | After automatic renewal |
+| --- | --- | --- |
+| Entra → Provisioning logs | Group update succeeded at 2:01 PM | Group update succeeded at 3:13 PM |
+| AppFlowy Admin → Renewal Lab → 1 SCIM group | 1 / 1 eligible, Synced | 2 / 2 eligible, Synced |
+| AppFlowy Web → Settings → People → Groups → Renewal Lab Members | 1 member | 2 members |
+
+[![Add a second member after the first hour and check the scheduled update in Entra, Admin and Web](assets/scim-demo-lab/scim-lab-renewal-check.webp)](assets/scim-demo-lab/scim-lab-renewal-check.mp4?raw=1)
+
+If Web still shows one member, close and reopen the group. **Members** counts the workspace owner too, so this workspace has three people. If Admin still shows one, [check the provisioning logs](ENTRA_SCIM_OPERATIONS.md#5-investigate-a-warning). The **Token expires** date in Admin applies only to the static token.
+
+If your app offers [Workload Identity Federation](ENTRA_SCIM_OPERATIONS.md#workload-identity-federation), you can use it instead of a shared secret. You can also keep [Bearer authentication](ENTRA_SCIM_AUTO_SYNC.md#step-10-recover-after-rotating-the-scim-token) and rotate the static token manually.
 
 ## 9. Change a sign-in email
 
