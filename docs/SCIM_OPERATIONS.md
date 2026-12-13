@@ -38,7 +38,7 @@ space's permission level.
 | Setting | Where to manage it | Effect |
 | --- | --- | --- |
 | Directory users and group membership | Identity provider | Selects the identities and memberships sent to AppFlowy |
-| Default workspace role and group role mappings | AppFlowy Admin → SCIM Provisioning → Edit connection | Selects AppFlowy Owner, Member, or Guest |
+| Default workspace role and group role mappings | AppFlowy Admin → SCIM Provisioning → Edit connection | The default can be Member or Guest. A group mapping can also grant Owner. |
 | Group access to a space | AppFlowy Web → Manage Space | Grants the chosen space permission to eligible members of the synced group |
 | Direct space or page access | AppFlowy Web | A separate grant that can retain access after group removal |
 | Entra directory administrator role | Entra Roles & admins | Administers Microsoft Entra; it does not grant an AppFlowy role |
@@ -183,7 +183,7 @@ managed by the connection rather than every unmanaged workspace member.
 
 Use this when someone changes their surname or your company moves to a new domain.
 AppFlowy keeps the same account, documents, workspace memberships, groups and page access.
-Changing a display name alone needs no email change.
+Changing a display name alone needs no email change. [Follow the Entra example](SCIM_DEMO.md#9-change-a-sign-in-email).
 
 **Off by default.** Use releases that include [GoTrue #20](https://github.com/AppFlowy-IO/auth/pull/20)
 and [Cloud and Backup #1827](https://github.com/AppFlowy-IO/AppFlowy-Cloud-Premium/pull/1827).
@@ -191,14 +191,18 @@ If you use AppFlowy Backup, upgrade it first so it can restore backups taken aft
 Then upgrade GoTrue and Cloud, in that order. They must use the same PostgreSQL database.
 Wait for all replicas and migrations to finish before enabling email changes.
 
+With the standard Compose proxy, check `GET /gotrue/settings`. Look for
+`scim_login_email_change_version` of at least `1`, `scim_saml_linking_version` of at
+least `2` and the `scim_saml_account_role` field. These describe GoTrue’s capabilities.
+You can change a SCIM email without enabling SAML sign-in.
+
 ### 1. Pick the directory that manages the address
 
 A sign-in email applies across the entire installation. Give this permission only to a directory
 you trust to manage **both** the old and new email domains. Use a test user first.
 
 1. In AppFlowy Admin, open **Authentication → SCIM Provisioning**. Find the connection by name and workspace.
-   To find its ID, open the browser's Network panel, reload the page and inspect the response to
-   `GET /api/admin/directory-sync`. Use the connection's `id`. Keep tokens and request headers private.
+   Copy the ID under **Name**. The ID under **Workspace** identifies the destination workspace.
 2. In the directory, map a permanent identifier to `externalId`. For Entra, use `objectId`.
    Check that this value is already stored on the existing SCIM user before changing the address.
    Configure [matching precedence](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/customize-application-attributes)
@@ -220,13 +224,15 @@ services:
 ```
 
 If the same person is synced through other connections, list their IDs in
-`related_connection_ids`. Only the first connection can initiate a change. All sources must
+`related_connection_ids`. Only the connection named in `connection_id` can initiate the change.
+Each connection can appear in only one rule. All sources must
 be enabled, grant active membership and agree on the old email and `externalId`.
 If separate directories use different IDs for the person, stop here.
 
 Recreate the Cloud container with your usual Compose files and the override. Verify that
 `userName` shows `readWrite` in the User schema when queried with the authorized connection.
-Public discovery still shows `immutable`.
+Public discovery still shows `immutable`. The schema confirms the Cloud rule. Verify the
+GoTrue upgrade separately and test one account before a wider rollout.
 
 ### 3. Test one user
 
