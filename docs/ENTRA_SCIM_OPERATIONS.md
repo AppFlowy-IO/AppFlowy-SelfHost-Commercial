@@ -2,7 +2,7 @@
 
 [SCIM setup](SCIM.md) / [Connect Microsoft Entra](ENTRA_SCIM_AUTO_SYNC.md) / Entra operations
 
-Start with a [working Entra connection](ENTRA_SCIM_AUTO_SYNC.md). You can monitor it, renew access automatically or do both. Neither feature changes how employees sign in or which workspaces they can access.
+Use an existing [Entra connection](ENTRA_SCIM_AUTO_SYNC.md) or follow the [Renewal Lab walkthrough](SCIM_DEMO.md#renew-scim-access-automatically) to start with a new one. Monitoring and token renewal work independently. Neither changes how employees sign in or which workspaces they can access.
 
 | Goal | What to configure | What changes |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ Start with a [working Entra connection](ENTRA_SCIM_AUTO_SYNC.md). You can monito
 | Renew access using a secret | [OAuth2 client credentials grant](#oauth2-client-credentials-grant) | Entra uses a dedicated secret to request short-lived SCIM tokens. You manage the secret. |
 | Renew access without a shared secret | [Workload Identity Federation](#workload-identity-federation) | Entra uses a signed assertion to request short-lived SCIM tokens. |
 
-**Check your builds first.** We tested monitoring on a pre-release build of **Cloud 0.22.12** with **Admin 0.22.6**. The client secret option requires newer Cloud and Admin builds. In **AppFlowy Admin → SCIM Provisioning → Microsoft Entra**, look for **OAuth2 client credentials grant** before adding its configuration. Older Cloud builds can reject the whole file if they encounter an unknown setting.
+**Check your builds first.** We tested job monitoring with a pre-release build of Cloud 0.22.12 and Admin 0.22.6. For OAuth2 client credentials we used a pre-release build of **Cloud 0.22.17** and **Admin 0.22.7**. Upgrade every Cloud replica and Admin before adding `client_credentials`. Older Cloud builds can reject the entire configuration file. Check for **OAuth2 client credentials grant** in **AppFlowy Admin → SCIM Provisioning → Microsoft Entra**.
 
 ## 1. Choose your checks
 
@@ -30,7 +30,9 @@ Set `compare_assignments` to `true` only if the app syncs **assigned users and g
 
 ## 2. Choose a renewal method
 
-Skip this section if you only want monitoring. In the provisioning app, open **Provisioning → Connectivity → Select authentication method**. Choose one method below. Neither needs Microsoft Graph permissions. Keep a valid static token for rollback. If neither option is available, continue with **Bearer authentication** and [rotate the static token](ENTRA_SCIM_AUTO_SYNC.md#step-10-recover-after-rotating-the-scim-token) before it expires.
+Skip this section if you only want monitoring. In the enterprise app, open **Provisioning → New configuration** for a new app or **Provisioning → Connectivity** for an existing one. Check **Select authentication method**. Neither renewal method needs Microsoft Graph permissions. When switching from Bearer authentication, keep a working static token available for rollback.
+
+If neither method is available, keep **Bearer authentication** and [rotate the static token](ENTRA_SCIM_AUTO_SYNC.md#step-10-recover-after-rotating-the-scim-token) before it expires.
 
 ### OAuth2 client credentials grant
 
@@ -69,7 +71,26 @@ In **AppFlowy Admin → SCIM Provisioning**, copy the ID under the connection’
 
 Create `/etc/appflowy/scim-entra.json` outside the repository. Allow only the deployment operator and Cloud process to read it. If you already have a file, update the existing entry for this connection. Keep `connection_id` and the **Tenant ID** from **Entra ID → Overview** in every entry.
 
-**Replace the example values and remove unused blocks.** Keep at least one block per entry. For OAuth2 renewal alone, keep `client_credentials` and remove `monitor` and `federation`. The `client_secret` inside `monitor` belongs to the Graph reader.
+For **OAuth2 client credentials only**, replace both IDs and the hash below. When adding this connection to an existing file, append just its entry to `connections`. Preserve the other entries.
+
+```json
+{
+  "connections": [
+    {
+      "connection_id": "11111111-1111-4111-8111-111111111111",
+      "tenant_id": "22222222-2222-4222-8222-222222222222",
+      "client_credentials": {
+        "secret_sha256": "REPLACE_WITH_THE_64_CHARACTER_SHA256_HASH"
+      }
+    }
+  ]
+}
+```
+
+<details>
+<summary>Configuration with monitoring or Workload Identity Federation</summary>
+
+Keep the two IDs and at least one of the three blocks in each entry. For job monitoring alone, keep only `monitor`. Its `client_secret` belongs to the Graph reader. For federation, keep `federation`. Remove all unused blocks and replace the example values.
 
 ```json
 {
@@ -97,6 +118,8 @@ Create `/etc/appflowy/scim-entra.json` outside the repository. Allow only the de
 }
 ```
 
+</details>
+
 The [optional Compose overlay](../docker-compose.entra.yml) mounts this file read-only in Cloud. Set `APPFLOWY_SCIM_ENTRA_CONFIG_PATH` in your deployment environment if the host path differs. Apply the same settings on every Cloud replica. For monitoring or federation, allow outbound HTTPS to `login.microsoftonline.com`. Monitoring also needs `graph.microsoft.com`.
 
 On Linux, append `:docker-compose.entra.yml` to the existing `COMPOSE_FILE` value in `.env`. Preserve the Backup expression and any version overrides. If your deployment uses explicit `-f` flags, add `-f docker-compose.entra.yml` after your usual files on every run.
@@ -112,20 +135,26 @@ Cloud reads the file at startup. Recreate Cloud after replacing it. An invalid f
 
 ## 4. Test the connection
 
-For **automatic renewal**, reopen **Microsoft Entra** in Admin. Under **Automatic token renewal**, check that your chosen method is configured in Cloud. In the enterprise app, open **Provisioning → Connectivity**, select that method and fill in the [Microsoft Entra fields](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups#oauth-20-client-credentials-grant-flow).
+For **automatic renewal**, open **Microsoft Entra** under the connection name in AppFlowy Admin. Confirm that your method shows **Configured in Cloud**. This means Cloud loaded the configuration. Check delivery separately.
 
-| Entra field | AppFlowy value |
+In Entra, select the same method under **Provisioning → New configuration** or **Connectivity**. Use the values for this connection.
+
+| Entra field | What to enter |
 | --- | --- |
-| Client Identifier | SCIM connection ID |
-| Token Endpoint | `https://your-host.example/scim/v2/token` |
-| Tenant URL | `https://your-host.example/scim/v2`. Keep the [compatibility flag](ENTRA_SCIM_AUTO_SYNC.md#step-3-connect-the-appflowy-scim-endpoint) if present. |
-| Client Secret (OAuth2 client credentials only) | The original 64 characters from your password manager. Only Cloud uses the hash. |
+| Tenant URL | `https://your-host.example/scim/v2?aadOptscim062020`. Add the [compatibility flag](ENTRA_SCIM_AUTO_SYNC.md#step-3-connect-the-appflowy-scim-endpoint) only here. |
+| OAuth token endpoint | `https://your-host.example/scim/v2/token` |
+| Client identifier | The SCIM connection ID shown in Admin |
+| Client secret (OAuth2 client credentials) | The original 64 characters from your password manager |
+| How credentials are sent (OAuth2 client credentials) | **Header** |
+| Scope (OAuth2 client credentials) | Leave blank. |
 
-1. Select **Test connection**. Save only after the test succeeds.
-2. Sync a group with one test member. Check that the member appears in AppFlowy.
-3. Wait more than an hour so the first access token expires. Add a second test member and wait for the next scheduled cycle. Verify the new entry in **Provisioning logs** and confirm both members in AppFlowy without entering another token.
+1. Select **Test connection**. Choose **Create** or **Save** after it succeeds. For an existing app, keep its scope, assignments and mappings. Use an approved test group for the verification.
+2. For a new app, [set the scope and mappings](ENTRA_SCIM_AUTO_SYNC.md#step-4-limit-mappings-and-assignment-scope), assign one test group and choose **Overview → Start provisioning**. Confirm the first member in AppFlowy.
+3. Wait more than one hour after the first sync. Add a second direct member and let Entra run the next scheduled cycle. Leave the credentials unchanged. [Compare Entra, Admin and Web](SCIM_DEMO.md#verify-renewal-after-an-hour).
 
-Each temporary token lasts at most an hour. The expiry date in **Token expires** applies only to the static token. Editing, disabling or rotating a connection invalidates previously issued temporary tokens.
+**Optional operator check.** Compare the number of successful `POST /scim/v2/token` requests before and after the second sync. In [Renewal Lab](SCIM_DEMO.md#verify-renewal-after-an-hour), the count rose from 2 to 3 while the group grew from one member to two. This counter covers all connections on a Cloud instance. Check the app’s provisioning logs and member list alongside it. Avoid logging request bodies or authorization headers.
+
+Each access token lasts at most one hour. **Token expires** in Admin applies to the static token. Editing, disabling or rotating a connection invalidates previously issued temporary tokens.
 
 For **monitoring**, open **Microsoft Entra** under the same connection. If the latest cycle succeeded, compare **Last successful run** with **Provisioning → Overview → Last cycle completed time** in Entra. Allow about five minutes for Cloud to check again. **Checked** shows when Cloud last attempted the check. [Watch the comparison in SCIM Lab](SCIM_DEMO.md#monitor-provisioning).
 

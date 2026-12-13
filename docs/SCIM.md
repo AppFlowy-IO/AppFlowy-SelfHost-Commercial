@@ -14,7 +14,7 @@ behavior, sync status and **Retry sync**, and assigning a group to a space.
 For on-premises Windows Server AD, use
 [Automatic Windows AD group sync with SCIM](AD_SCIM_AUTO_SYNC.md). It explains the
 connector and AD group changes. For Microsoft Entra ID, use the dedicated
-[Entra auto-sync walkthrough](ENTRA_SCIM_AUTO_SYNC.md). You can also set up [Entra monitoring and automatic token renewal](ENTRA_SCIM_OPERATIONS.md) on compatible builds.
+[Entra auto-sync walkthrough](ENTRA_SCIM_AUTO_SYNC.md). On compatible builds, you can [monitor provisioning](ENTRA_SCIM_OPERATIONS.md) or [follow the automatic token renewal demo](SCIM_DEMO.md#renew-scim-access-automatically).
 
 ## In this guide
 
@@ -302,7 +302,7 @@ Use the **Actions** menu on the **SCIM Connections** table.
 The date in **Token expires** always applies to the static token.
 
 - With only a static token, **Status** shows **Token expiring soon** during the last 14 days. **Token expired** takes precedence over **Disabled**.
-- When Cloud is configured for automatic renewal, **Status** shows **Enabled** or **Disabled**. Static token warnings appear under **Token expires**. Check [Entra’s provisioning logs](ENTRA_SCIM_OPERATIONS.md#4-test-the-connection) to confirm that Entra is using the configured method.
+- When Cloud is configured for automatic renewal, **Status** shows **Enabled** or **Disabled**. Static token warnings appear under **Token expires**. To verify renewal, [check a scheduled change after the first hour](SCIM_DEMO.md#verify-renewal-after-an-hour).
 
 ## Verify the setup
 
