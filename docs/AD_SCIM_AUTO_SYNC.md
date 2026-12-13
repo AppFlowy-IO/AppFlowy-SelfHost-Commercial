@@ -207,9 +207,8 @@ manager must reference a SCIM User in the same connection, not an AD object ID.
 See the [current attribute contract](SCIM.md#attribute-mapping) before adding fields.
 [Authentik's mapping behavior](https://docs.goauthentik.io/add-secure-apps/providers/scim/#attribute-mapping)
 
-AppFlowy's `userName` is immutable after creation. Do not demonstrate an email
-rename by changing this mapping on an existing provisioned account. Review the
-[AppFlowy attribute contract](SCIM.md#attribute-mapping) first.
+Keep the existing sign-in address for this walkthrough. To [change a sign-in email](SCIM_OPERATIONS.md#change-a-sign-in-email),
+first confirm the connector keeps the same `externalId` and updates the existing SCIM user.
 
 ## Step 4: Connect the SCIM provider to AppFlowy
 
