@@ -150,7 +150,7 @@ curl --include -H 'Authorization: Bearer not-a-real-token' \
 
    ![Copy your SCIM token dialog](../asset/scim_token_dialog.png)
 
-> **The static token is shown only once.** If your provider uses it, copy it now and rotate it before it expires in 90 days. AppFlowy stores only a hash. [Entra workload identity](ENTRA_SCIM_OPERATIONS.md#2-prepare-workload-identity) uses separate short-lived tokens.
+> **The static token is shown only once.** If your provider uses it, copy it now and rotate it before it expires in 90 days. AppFlowy stores only a hash. On compatible builds, Entra can [request short-lived tokens](ENTRA_SCIM_OPERATIONS.md#2-choose-a-renewal-method) using a dedicated client secret or workload identity.
 
 The new connection appears in the **SCIM Connections** table with its default role, mapping count, managed-user settings, and status. See [managed names and direct roles](SCIM_OPERATIONS.md#enable-managed-names-and-direct-roles) for the current controls and precedence. The **Token expires** and **Created** columns are further right; scroll the table if the window is narrow.
 
@@ -285,6 +285,8 @@ SCIM does not authenticate. A provisioned user signs in with the same email addr
 - Request bodies use `Content-Type: application/scim+json` and are limited to 256 KiB.
 - `/Bulk`, ETags, and nested groups are not implemented.
 
+On compatible builds, the separate [Entra token endpoint](ENTRA_SCIM_OPERATIONS.md#4-test-the-connection) accepts OAuth requests at `POST /scim/v2/token`. Use the Tenant URL ending in `/scim/v2` for provisioning.
+
 ## Managing connections
 
 Use the **Actions** menu on the **SCIM Connections** table.
@@ -297,7 +299,10 @@ Use the **Actions** menu on the **SCIM Connections** table.
 - **Rotate token** issues a new token and shows it once. The old token stops working immediately, so update the IdP straight away. In Authentik, update the existing provider's token rather than recreating the provider; a recreated provider forgets its remote IDs and attempts to create duplicates.
 - **Delete connection** succeeds only after the IdP has deleted every SCIM user and group for the connection and the background role reconciliation for it has finished. Deactivating users is not sufficient. A successful deletion permanently revokes the token.
 
-The **Status** column reflects only the stored enabled flag and the token expiry: **Enabled**, **Disabled**, **Token expiring soon** during the last 14 days, or **Token expired**, which takes precedence over **Disabled**. It is not a last-sync indicator. There is no server-side alert for token expiry, so set a calendar reminder 14 days before the date in the **Token expires** column.
+The date in **Token expires** always applies to the static token.
+
+- With only a static token, **Status** shows **Token expiring soon** during the last 14 days. **Token expired** takes precedence over **Disabled**.
+- When Cloud is configured for automatic renewal, **Status** shows **Enabled** or **Disabled**. Static token warnings appear under **Token expires**. Check [Entra’s provisioning logs](ENTRA_SCIM_OPERATIONS.md#4-test-the-connection) to confirm that Entra is using the configured method.
 
 ## Verify the setup
 
@@ -430,7 +435,7 @@ Provision the test identity again through the IdP, then sign in at `https://your
   See the [screenshots, video, and status explanations](AUTHENTIK_AUTO_SYNC.md#watch-group-sync-status-in-admin).
   The [recovery walkthrough](AUTHENTIK_AUTO_SYNC.md#f-recover-a-group-with-retry-sync)
   shows Needs attention → Pending → Synced.
-- **Token expiry.** Check the **Status** column weekly and rotate while it shows **Token expiring soon**. After a rotation, the old token answers `401` immediately and the new one `200`; re-run the IdP's connection test with the new token. Rotating once during initial setup, before the IdP holds the token, is a safe way to rehearse the procedure.
+- **Static token expiry.** If your IdP uses a static token, set a reminder 14 days before the date in **Token expires**. After rotation the old token immediately returns `401`. Update the IdP and test the replacement. For Entra OAuth2, follow the [client secret rotation steps](ENTRA_SCIM_OPERATIONS.md#6-rotate-the-client-secret-or-switch-back).
 - **Worker health.** The reconciliation worker exports counters that are not reachable through Nginx. Read them from inside the container:
 
   ```bash
@@ -444,7 +449,7 @@ Provision the test identity again through the IdP, then sign in at `https://your
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| IdP test returns `401` | Wrong, rotated, or expired token, or the connection is disabled. | Rotate the token, paste the new value into the IdP, and check the connection status. |
+| IdP test returns `401` | Invalid credentials or disabled connection. | Check the connection status. For bearer authentication, check the static token and its expiry. For automatic renewal, [check the Entra settings](ENTRA_SCIM_OPERATIONS.md#5-investigate-a-warning). |
 | IdP test returns `403` | The IdP used `http://` instead of `https://`, or the deployment is on the Free Tier. | Use the HTTPS Tenant URL, or upgrade to a Seed plan or higher. |
 | IdP test returns `404` or `502` | The edge does not route `/scim` to AppFlowy Cloud. | Add the `/scim` location shown above and reload Nginx. |
 | IdP test reports an SSL or connection error | The certificate is not publicly trusted, or the host is not reachable from the internet. | Install a CA-issued certificate and check DNS and firewall rules. |
