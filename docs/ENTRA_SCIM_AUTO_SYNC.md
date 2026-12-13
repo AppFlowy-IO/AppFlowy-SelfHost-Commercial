@@ -147,7 +147,9 @@ configuration** or **Connect your application**.
 
 ![Entra provisioning overview showing New configuration and Connect your application](assets/ad-scim-auto-sync/01-entra-provisioning-overview.png)
 
-In the new configuration form:
+This walkthrough starts with a static bearer token. On compatible builds you can later [switch to automatic access token renewal](ENTRA_SCIM_OPERATIONS.md#2-choose-a-renewal-method) using OAuth2 client credentials or workload identity.
+
+Fill in the new configuration form.
 
 | Field | Enter |
 | --- | --- |
