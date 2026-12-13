@@ -22,6 +22,7 @@ For example, Avery can open Shared and Executive. Robin can open HR. If Robin fo
 | Check that permissions work | [5. Verify access](#5-verify-access) · [6. Move Charlie to another group](#6-move-charlie-to-another-group) |
 | Send two groups from separate apps to one workspace | [7. Connect two apps to one workspace](#7-connect-two-apps-to-one-workspace) |
 | Check delivery and avoid manual token rotation | [8. Monitor Entra and renew SCIM access](#8-monitor-entra-and-renew-scim-access) |
+| Keep the same account when an email changes | [9. Change a sign-in email](#9-change-a-sign-in-email) |
 | Check a limitation or look up a term | [Current limitations](#current-limitations) · [Quick reference](#quick-reference) |
 
 In each video, the yellow outline shows where to click. Select a screenshot to enlarge it.
@@ -96,7 +97,7 @@ https://github.com/user-attachments/assets/944f7c94-4523-48df-9d2c-0b27845d47fa
 
 1. In the **Shared** enterprise app, open **Provisioning → New configuration** (or **Connect your application**). Choose **Bearer authentication**, enter `https://<your-appflowy-host>/scim/v2?aadOptscim062020` as the **Tenant URL**, and paste Shared’s token into **Secret token**. Entra uses this compatibility flag only for scheduled provisioning. [Microsoft’s SCIM compatibility guidance](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/application-provisioning-config-problem-scim-compatibility)
 2. Click **Test connection**. After it succeeds, save. If it fails, check that Entra can reach the URL and that you copied the whole token. [Successful connection test](assets/scim-demo-walkthrough/entra-test-success.png)
-3. Under **Attribute mapping**, enable **Users** and **Groups**. For users, match their stable sign-in email to `userName`, send `displayName` and `objectId → externalId`, and keep the `active` mapping for offboarding. For groups, send `displayName`, `members` and `objectId → externalId`. Save the mappings. [Full mapping tables](ENTRA_SCIM_AUTO_SYNC.md#step-4-limit-mappings-and-assignment-scope)
+3. Under **Attribute mapping**, enable **Users** and **Groups**. These three apps match users by their sign-in email (`userName`). They also send `displayName`, `objectId → externalId` and `active`. If sign-in addresses can change, use [step 9’s matching rule](#9-change-a-sign-in-email) before the first sync. For groups, send `displayName`, `members` and `objectId → externalId`. Save the mappings. [Full mapping tables](ENTRA_SCIM_AUTO_SYNC.md#step-4-limit-mappings-and-assignment-scope)
 4. Under **Properties** (or **Settings → Scope**), choose **Sync only assigned users and groups** and save. Click **Start provisioning**. Repeat in HR and Executive with their respective tokens. In each app, **Provisioning logs** shows what Entra sent.
 
 **Connect AppFlowy Admin to Entra provisioning**
@@ -528,11 +529,83 @@ Open the enterprise app’s **Provisioning → Connectivity → Select authentic
 3. Copy **Client identifier**, **Token endpoint** and **Tenant URL** into Entra. Select **Test connection** and save only after the test succeeds.
 4. Sync a test group and confirm it in AppFlowy. Wait more than one hour, add a second test member in Entra and [check that the change arrives](ENTRA_SCIM_OPERATIONS.md#4-test-the-connection) without replacing a token. Temporary tokens last at most one hour. **Token expires** in Admin refers to the static token.
 
+## 9. Change a sign-in email
+
+Taylor Reed becomes Taylor Chen. Entra finds Taylor by a permanent ID, so it can update the sign-in email on the same AppFlowy account. Changing **Display name** alone leaves the email unchanged.
+
+We tested this with a pre-release build of **0.22.15** and **Admin and Web 0.22.6**. Email changes are **off by default**. The new address applies across every workspace the person belongs to.
+
+### Prepare one test account
+
+1. Create one workspace and one [SCIM connection](#create-a-connection-in-appflowy-admin), both called **Email Change Lab**. Use **Member** as the default role.
+2. In Entra, create **Taylor Reed** with the sign-in address `taylor.reed.demo@<your-test-domain>`. Add Taylor directly to a new security group called **Email Change Editors**.
+3. Create one non-gallery enterprise app called **AppFlowy Email Change**. Assign only that group. [Test and save the connection](#start-provisioning), choose **Sync only assigned users and groups**, then stop before starting provisioning.
+4. Ask the server operator to allow this connection to change sign-in emails for the test domain. Only grant this permission to a directory you trust to manage those addresses.
+
+<details>
+<summary>Server setup for this one-connection example</summary>
+
+Upgrade Backup first if you use it, then GoTrue and Cloud. Both GoTrue and Cloud need support for SCIM email changes and must use the same database.
+
+In **AppFlowy Admin → SCIM Provisioning**, open the browser’s **Network** panel and reload. Find **Email Change Lab** in the response to `GET /api/admin/directory-sync`. Use its connection `id`. Keep request headers and tokens private.
+
+Add this setting to your Cloud Compose override. Replace the sample ID and domain. For a domain change, list both exact domains.
+
+```yaml
+services:
+  appflowy_cloud:
+    environment:
+      APPFLOWY_SCIM_EMAIL_CHANGE_RULES: >-
+        [{"connection_id":"11111111-1111-4111-8111-111111111111","domains":["example.org"]}]
+```
+
+Append the override to `COMPOSE_FILE` in `.env`. Run `docker compose config --quiet`, then `docker compose up -d appflowy_cloud`. Wait for all replicas and migrations to finish. The SCIM User schema should show `userName` as `readWrite` when queried with this connection’s token. Public discovery still shows `immutable`.
+
+If several connections manage the same person, follow the [SCIM operations guide](SCIM_OPERATIONS.md) before proceeding.
+
+</details>
+
+### Match by ID before the first sync
+
+For an existing account, first verify that the SCIM user’s `externalId` already matches the Entra user’s **Object ID**. Stop if it is missing or different.
+
+In the new app, open **Provisioning → Attribute mapping → Users**. Keep these four mappings. Remove any mapping that writes to `emails`.
+
+| Entra source | AppFlowy field | Setting |
+| --- | --- | --- |
+| `objectId` | `externalId` | Match on this field only, with precedence **1**. |
+| `userPrincipalName` | `userName` | Choose **Always** and clear **Match objects using this attribute**. |
+| `displayName` | `displayName` | Choose **Always**. |
+| Entra’s default `IsSoftDeleted` expression | `active` | Keep the default expression for offboarding. |
+
+If `userName` already has priority **1**, give `externalId` priority **2** temporarily. Select **Apply**, clear matching on `userName` and apply again. Set `externalId` to **1**, then **Apply → Save → Yes**.
+
+[![Set up a permanent matching ID in Entra and start the first sync](assets/scim-demo-email/match-by-object-id.webp)](assets/scim-demo-email/match-by-object-id.mp4?raw=1)
+
+<a href="assets/scim-demo-email/user-mappings.png"><img src="assets/scim-demo-email/user-mappings.png" width="640" alt="Final Entra user mappings with matching precedence 1 only on externalId"></a>
+
+Under **Groups**, keep the [group mappings from step 2](#start-provisioning) with **displayName** as the match. Select **Overview → Start provisioning**. Wait for the first sync, then open **AppFlowy Web → Settings → People**. Check that Taylor Reed appears once and belongs to **Email Change Editors**.
+
+### Change the address and verify the result
+
+1. In **Entra ID → Users**, open Taylor Reed and select **Edit properties → Identity**. Change **Display name** to **Taylor Chen** and **User principal name** from `taylor.reed.demo` to `taylor.chen.demo` on your test domain. Select **Save**.
+2. In the enterprise app, open **Provisioning → Provision on demand**. Select Taylor Chen and click **Provision**.
+3. Open **Perform action → Modified attributes**. Look for **was updated** and a change to `userName`. If Entra reports a new account, pause provisioning and check the matching rule. Keep both accounts intact while you investigate.
+4. Refresh **AppFlowy Web → Settings → People**. Under **Members**, check the new address and the **Member** role. Under **Groups**, select the pencil beside **Email Change Editors** and check that Taylor Chen is still its only member.
+
+[![Change Taylor’s sign-in email, provision on demand and check the existing membership in AppFlowy Web](assets/scim-demo-email/change-sign-in-email.webp)](assets/scim-demo-email/change-sign-in-email.mp4?raw=1)
+
+Entra updated the existing account. AppFlowy, GoTrue and SCIM each had one record at the new address and none at the old address. The account IDs, role and group membership stayed the same. In **AppFlowy Admin → SCIM Provisioning**, selecting **1 SCIM group** beside **Email Change Lab** still showed **Synced**.
+
+<a href="assets/scim-demo-email/group-sync.png"><img src="assets/scim-demo-email/group-sync.png" width="640" alt="AppFlowy Admin shows Email Change Editors synced with one eligible member after the email change"></a>
+
+For your rollout, ask the person to sign in again with the new address and open a page they used before. Existing sessions can no longer refresh, and old recovery links stop working.
+
 ## Current limitations
 
 | If you need this | What the tested setup allows |
 | --- | --- |
-| Change a sign-in email after a surname or domain change | SCIM can update a surname or display name. The [sign-in email](SCIM_OPERATIONS.md#supported-attributes-and-limits) (`userName`) stays fixed. Do not delete and recreate the account to rename it. |
+| Change a sign-in email on any account | [Step 9](#9-change-a-sign-in-email) requires an authorized connection and a stable ID. An independent sign-in identity, such as an existing OIDC login, can block the change. Never delete and recreate a user to change their email. |
 | Some groups edit, some groups view, and everyone else is denied in the same space | Ordinary members of a Custom space share one permission level. This example lets the editor groups edit and other non-Guest workspace members view. |
 | Only selected groups can create spaces or workspaces | The tested clients cannot reserve workspace creation for Admin or space creation for Admin and W_RH_edit. The View and Edit checks above cover existing documents. |
 | Admin automatically edits every existing and future space | Grant access on each shared space. Workspace Owner alone gives no blanket access to Private spaces. Promotion and demotion leave explicit ownership of existing Custom spaces in place. |
@@ -552,6 +625,8 @@ The Shared, HR and Executive recordings and the December 11, 2026 membership che
 | SCIM / provisioning | SCIM stands for *System for Cross-domain Identity Management*. Entra uses it to create and update AppFlowy users, groups and memberships. |
 | SCIM connection / Tenant URL / secret token | Each connection targets one workspace. Several connections can target the same workspace. The Tenant URL is the server’s SCIM address. The secret token identifies and authenticates the connection. |
 | Mappings / provisioning scope | Mappings choose which details Entra sends, such as a group’s name or members. Scope chooses which people and groups it sends. |
+| Object ID / `externalId` | Entra’s permanent ID for the person. In step 9, Entra uses it to find the same SCIM user even after their email changes. |
+| User principal name (UPN) / `userName` | The name a person uses to sign in to Microsoft. In step 9 it is also their AppFlowy sign-in email. |
 | Scheduled sync / Provision on demand | Entra sends changes automatically on a schedule. **Provision on demand** sends the selected user or group now. |
 | Synced / Refresh status / Retry sync | **Synced** means the group name and eligible members match the latest data AppFlowy received. **Refresh status** checks that comparison. **Retry sync** reapplies data already received. |
 | Microsoft Graph / provisioning job | Microsoft Graph lets Cloud read the status of the task that sends changes from Entra. With extra permissions, Cloud can compare assigned users, groups and direct memberships. |
