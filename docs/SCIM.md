@@ -185,11 +185,11 @@ versions before enabling the optional managed-user policies.
 
 | SCIM attribute | Notes |
 | --- | --- |
-| `userName` | Required email address. Immutable after creation; keep the sign-in identity stable. |
+| `userName` | Required sign-in email. Fixed by default. An operator can authorize one directory to [change a sign-in email](SCIM_OPERATIONS.md#change-a-sign-in-email). |
 | `displayName` | Stored independently of structured `name`. Optionally applied to this workspace's member profile through **Sync workspace profile names**. |
 | `name` | Stores `formatted`, `givenName`, `middleName`, `familyName`, `honorificPrefix`, and `honorificSuffix`. Used as the display-name fallback when workspace name sync is enabled. |
 | `active` | `true` requests workspace activation; `false` removes workspace access. License capacity can delay activation. |
-| `externalId` | Optional IdP identifier used for matching. |
+| `externalId` | Stable IdP identifier for matching. Required for a sign-in email change. |
 | `emails` | Read-only projection of `userName`; `emails.value` can be used in an equality filter. |
 | `title`, `locale`, `preferredLanguage`, `userType` | Stored and returned as directory attributes; they do not select workspace permissions. |
 | `phoneNumbers` | Stores up to 32 entries with a nonempty `value`, optional `type`, and optional `primary`; at most one entry is primary. |

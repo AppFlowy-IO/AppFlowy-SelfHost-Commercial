@@ -13,6 +13,7 @@ For setup with screenshots and videos, choose [Entra](ENTRA_SCIM_AUTO_SYNC.md),
 - [Understand roles and permissions](#understand-roles-and-permissions)
 - [Enable managed names and direct roles](#enable-managed-names-and-direct-roles)
 - [Supported attributes and limits](#supported-attributes-and-limits)
+- [Change a sign-in email](#change-a-sign-in-email)
 - [Move a user between groups](#move-a-user-between-groups)
 - [Distinguish removal, deactivation, and deletion](#distinguish-removal-deactivation-and-deletion)
 - [Check sync status](#check-sync-status)
@@ -173,14 +174,95 @@ provider. Profile and employee attributes stored by SCIM are directory data;
 their presence in the SCIM response does not imply an AppFlowy People Directory
 or a new permission grant.
 
-The sign-in email remains immutable through SCIM. `userName` identifies the
-existing account and `emails` is derived from it. Do not delete and recreate a
-user to rename their email or move them between groups.
-
 AppFlowy currently has Owner, Member, and Guest workspace roles. It does not add
 Notion's membership administrator or restricted member roles. Provisioning is
 silent; there is no per-connection invitation-email switch. SCIM lists the users
 managed by the connection rather than every unmanaged workspace member.
+
+## Change a sign-in email
+
+Use this when someone changes their surname or your company moves to a new domain.
+AppFlowy keeps the same account, documents, workspace memberships, groups and page access.
+Changing a display name alone needs no email change.
+
+**Off by default.** Use releases that include [GoTrue #20](https://github.com/AppFlowy-IO/auth/pull/20)
+and [Cloud and Backup #1827](https://github.com/AppFlowy-IO/AppFlowy-Cloud-Premium/pull/1827).
+If you use AppFlowy Backup, upgrade it first so it can restore backups taken after the upgrade.
+Then upgrade GoTrue and Cloud, in that order. They must use the same PostgreSQL database.
+Wait for all replicas and migrations to finish before enabling email changes.
+
+### 1. Pick the directory that manages the address
+
+A sign-in email applies across the entire installation. Give this permission only to a directory
+you trust to manage **both** the old and new email domains. Use a test user first.
+
+1. In AppFlowy Admin, open **Authentication → SCIM Provisioning**. Find the connection by name and workspace.
+   To find its ID, open the browser's Network panel, reload the page and inspect the response to
+   `GET /api/admin/directory-sync`. Use the connection's `id`. Keep tokens and request headers private.
+2. In the directory, map a permanent identifier to `externalId`. For Entra, use `objectId`.
+   Check that this value is already stored on the existing SCIM user before changing the address.
+   Configure [matching precedence](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/customize-application-attributes)
+   so the stable identifier finds the same person after a rename.
+3. Map the sign-in address to `userName`. Leave `emails` read-only.
+   For SAML, keep the same subject identifier and send the new email claim.
+
+### 2. Allow the change on Cloud
+
+Add the following setting to your Cloud service in a Compose override. Replace the example
+connection ID and domains. For a surname change within one domain, list just that domain.
+
+```yaml
+services:
+  appflowy_cloud:
+    environment:
+      APPFLOWY_SCIM_EMAIL_CHANGE_RULES: >-
+        [{"connection_id":"11111111-1111-4111-8111-111111111111","domains":["example.org","new.example.org"],"related_connection_ids":[]}]
+```
+
+If the same person is synced through other connections, list their IDs in
+`related_connection_ids`. Only the first connection can initiate a change. All sources must
+be enabled, grant active membership and agree on the old email and `externalId`.
+If separate directories use different IDs for the person, stop here.
+
+Recreate the Cloud container with your usual Compose files and the override. Verify that
+`userName` shows `readWrite` in the User schema when queried with the authorized connection.
+Public discovery still shows `immutable`.
+
+### 3. Test one user
+
+Change the sign-in address in the directory and sync that user. Confirm the provisioning
+log shows an **update** to the existing user. If it proposes creating another user, pause
+and check the matching attribute. Do not delete and recreate the account.
+
+For a direct SCIM test, send this body to `PATCH /scim/v2/Users/<existing-resource-id>`.
+
+```json
+{
+  "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+  "Operations": [
+    {"op": "replace", "path": "userName", "value": "alex.chen@new.example.org"}
+  ]
+}
+```
+
+Check that `id` and `externalId` stayed the same and that `userName` and `emails` show the
+new address. Sign in again and open an existing page. Existing refresh sessions and recovery
+links are cleared. Access tokens already issued can remain valid until they expire.
+
+For a company-wide domain change, sync a small pilot group first. Check the results,
+then proceed in batches. Each rename checks for conflicting invitations and permissions.
+Monitor sync errors and database load before expanding the rollout.
+
+| If the update fails | What to check |
+| --- | --- |
+| 400 | Check the versions, domain policy, active membership, current email and stable ID. For PUT include the original `externalId` and the complete profile. |
+| 403 | Check both exact domains against the connection's rule. Subdomains require their own entry. |
+| 409 | Check for an existing account, a share addressed to the new mailbox or pending invitations for either address. Resolve the conflict before retrying. |
+| 503 | Another operation may be updating the account. Wait for the retry interval, refresh the user and try again. |
+
+Protected administrators, primary owners of a managed workspace and accounts with an independent
+login provider cannot use this workflow. Removing the setting and recreating Cloud stops future
+changes. It leaves completed renames in place.
 
 ## Move a user between groups
 
