@@ -101,7 +101,7 @@ These are the copies, with the server source when it is not the same path
 - `helm/appflowy-cloud/templates/appflowy-mcp/service.yaml`: the whole file.
 - `helm/appflowy-cloud/templates/observability/servicemonitor-appflowy-mcp.yaml`: the whole file.
 - `helm/appflowy-cloud/values.yaml`: `appflowy-mcp` and `ingress.mcp`.
-- `docker-compose.yml`: the `appflowy_mcp` environment.
+- `docker-compose.yml`: the MCP settings for `appflowy_cloud`, `ai` and `appflowy_mcp`.
 - `deploy.env`: the MCP section.
 - `docs/docker-compose.md`: the MCP route table and settings (server: the MCP locations in
   `nginx/nginx.conf` and `deploy.env`'s MCP section).

@@ -284,10 +284,13 @@ def derive_backup(source: dict, override: dict) -> dict:
     # before parsing the origin, so a single space clears discovery on redeploy as well.
     no_mcp_origin = {'APPFLOWY_MCP_BASE_URL': ' '}
     cloud['environment'].update(no_mcp_origin)
+    # With MCP scaled to zero, Cloud should issue no tickets and AI should offer no tool.
+    cloud['environment']['APPFLOWY_AI_MCP_ENABLED'] = 'false'
     return {'version': '3.8', 'services': {
                 'appflowy_cloud': cloud,
                 'appflowy_web': {'environment': no_mcp_origin},
-                'appflowy_mcp': {'deploy': {'replicas': 0}},
+                'ai': {'environment': {'APPFLOWY_AI_MCP_ENABLED': 'false'}},
+                'appflowy_mcp': {'environment': {'APPFLOWY_AI_MCP_ENABLED': 'false'}, 'deploy': {'replicas': 0}},
                 'appflowy_search': copy.deepcopy(override['services']['appflowy_search']),
                 'appflowy_backup': service},
             'volumes': {'backup_work': None, 'backup_coordinator_socket': None}}

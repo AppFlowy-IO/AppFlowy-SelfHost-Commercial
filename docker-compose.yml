@@ -184,6 +184,8 @@ services:
       # find MCP and members can disconnect. Cloud knows MCP only from this value and never falls
       # back to APPFLOWY_BASE_URL: blank, it advertises no MCP, and Web and Desktop hide MCP.
       - APPFLOWY_MCP_BASE_URL=${APPFLOWY_MCP_BASE_URL-${APPFLOWY_BASE_URL}}
+      # Only Cloud authorizes a saved chat. The service key stays with AI and MCP.
+      - APPFLOWY_AI_MCP_ENABLED=${APPFLOWY_AI_MCP_ENABLED:-false}
       # The same MCP policy defaults as appflowy_mcp's: Cloud resolves the policy too, for
       # server-info and the Admin console's MCP page (see deploy.env).
       - APPFLOWY_MCP_ALLOWED_EMAIL_DOMAINS=${APPFLOWY_MCP_ALLOWED_EMAIL_DOMAINS:-}
@@ -263,6 +265,10 @@ services:
       - AI_USE_MINIO=${APPFLOWY_S3_USE_MINIO}
       - AI_MINIO_URL=${APPFLOWY_S3_MINIO_URL}
       - AI_APPFLOWY_HOST=${APPFLOWY_BASE_URL}
+      # Use the default service network for both the exchange and tool calls.
+      - APPFLOWY_AI_MCP_ENABLED=${APPFLOWY_AI_MCP_ENABLED:-false}
+      - APPFLOWY_AI_MCP_URL=http://appflowy_mcp:8002/mcp
+      - APPFLOWY_AI_MCP_CLIENT_SECRET=${APPFLOWY_AI_MCP_CLIENT_SECRET:-}
       - APPFLOWY_GOTRUE_JWT_SECRET=${GOTRUE_JWT_SECRET}
     healthcheck:
       test: [ "CMD", "curl", "-f", "http://localhost:5001/health" ]
@@ -386,6 +392,8 @@ services:
       - RUST_LOG=${RUST_LOG:-info}
       - APPFLOWY_APPLICATION_HOST=[::]
       - APPFLOWY_APPLICATION_PORT=8002
+      - APPFLOWY_AI_MCP_ENABLED=${APPFLOWY_AI_MCP_ENABLED:-false}
+      - APPFLOWY_AI_MCP_CLIENT_SECRET=${APPFLOWY_AI_MCP_CLIENT_SECRET:-}
       # Public origin without /mcp, and the OAuth issuer. When blank, MCP falls back to
       # APPFLOWY_BASE_URL, the same-domain default, for its own origin; Cloud does not, and then
       # advertises no MCP to Web and Desktop.

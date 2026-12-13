@@ -214,7 +214,7 @@ anchored regular expressions with `pathType: ImplementationSpecific`:
 | Routes | Ingress path |
 | --- | --- |
 | `/mcp` (Streamable HTTP; `GET` holds a server-sent event stream open) | `/mcp$` |
-| `/api/mcp` and everything under it | `/api/mcp(/\|$)` |
+| `/api/mcp` and its public APIs only | `/api/mcp(/?$\|/(authorize\|register\|clients\|token\|revoke\|sse\|me\|admin)(/\|$))` |
 | `/.well-known/oauth-authorization-server` | `/[.]well-known/oauth-authorization-server$` |
 | `/.well-known/oauth-protected-resource` and its sub-paths | `/[.]well-known/oauth-protected-resource(/\|$)` |
 | `/.well-known/mcp.json` | `/[.]well-known/mcp[.]json$` |

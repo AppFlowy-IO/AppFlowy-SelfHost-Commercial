@@ -601,15 +601,40 @@ Recreate `appflowy_mcp` after changing these `.env` settings (and `appflowy_clou
 email lists); changes made in Admin apply without a restart. Users can always revoke their own
 connections from Settings → MCP.
 
+### Shared spaces in saved chats
+
+This optional tool lets a saved, workspace-wide chat list up to 100 shared space names
+visible to everyone in the chat. It excludes private spaces and cannot write to a workspace.
+It defaults to off, including on upgrades. The Admin MCP switch, license, membership and
+client policies still apply. If the workspace requires approval, its owner must approve
+`appflowy-ai`. Include that client ID if you use `MCP_ALLOWED_CLIENT_IDS`.
+
+1. Use a release with saved-chat support in **all three** images, `appflowy_cloud`, `ai`
+   and `appflowy_mcp`. The 0.22.10 images predate this feature. Keep Cloud and MCP on the
+   same Redis database with Redis 6.2 or later.
+2. On upgrade, load the updated Nginx rules before enabling the tool. Run
+   `docker compose exec nginx nginx -t` and `docker compose exec nginx nginx -s reload`.
+   If you use a custom proxy, block `/api/mcp/internal/ai/exchange` before the public MCP routes.
+3. Generate a dedicated key with `openssl rand -hex 32`. Store the 64 hex characters in
+   `APPFLOWY_AI_MCP_CLIENT_SECRET` in the root `.env` and set `APPFLOWY_AI_MCP_ENABLED=true`.
+   Only AI and MCP receive the key. Leave `GOTRUE_JWT_AUD` and `APPFLOWY_MCP_BASE_URL` unchanged.
+4. Run `docker compose config --quiet`, then `docker compose up -d`.
+   In a saved chat with access to the whole workspace, ask for its shared space names.
+   To disable the tool, set `APPFLOWY_AI_MCP_ENABLED=false`, clear its key and run
+   `docker compose up -d` again.
+
+AI contacts `http://appflowy_mcp:8002/mcp` directly on the default Compose network.
+Keep this network private. The Swarm Backup overlay disables this tool because it stops MCP.
+
 ### Routes, limits, and custom proxies
 
-The bundled [`docker/nginx/nginx.conf`](../docker/nginx/nginx.conf) sends exactly these paths to
-`mcp-ingress:8002`; everything else keeps its existing service:
+The bundled [Nginx configuration](../docker/nginx/nginx.conf) forwards these public paths
+to `mcp-ingress:8002` and returns 404 for the private exchange.
 
 | Path | Match |
 | --- | --- |
 | `/mcp` | exact (Streamable HTTP; `GET` holds a server-sent event stream open) |
-| `/api/mcp` and everything under it | prefix, ahead of the `/api` location for AppFlowy Cloud |
+| `/api/mcp` and its subpaths except `/api/mcp/internal/ai/exchange` | ahead of the `/api` location for AppFlowy Cloud |
 | `/.well-known/oauth-authorization-server` | exact |
 | `/.well-known/oauth-protected-resource` and its sub-paths | prefix |
 | `/.well-known/mcp.json` | exact |

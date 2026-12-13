@@ -110,7 +110,8 @@ class ReleaseImageTests(unittest.TestCase):
         self.assertIn('server commit the publisher run built', with_mcp)
         self.assertNotIn('MCP', without_mcp)
         self.assertIn('- [ ] `docker/nginx/nginx.conf`: the MCP locations (server: `nginx/nginx.conf`)', with_mcp)
-        self.assertIn('- [ ] `docker-compose.yml`: the `appflowy_mcp` environment\n', with_mcp)
+        self.assertIn('- [ ] `docker-compose.yml`: the MCP settings for `appflowy_cloud`, `ai` and `appflowy_mcp`\n',
+                      with_mcp)
         for path, _, _ in release.MCP_COPIES:
             with self.subTest(path=path):
                 self.assertIn(f'- [ ] `{path}`', with_mcp)
