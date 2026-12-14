@@ -609,11 +609,16 @@ connections from Settings → MCP.
 
 ### Shared spaces in saved chats
 
-This optional tool lets a saved, workspace-wide chat list up to 100 shared space names
-visible to everyone in the chat. It excludes private spaces and cannot write to a workspace.
-It defaults to off, including on upgrades. The Admin MCP switch, license, membership and
-client policies still apply. If the workspace requires approval, its owner must approve
-`appflowy-ai`. Include that client ID if you use `MCP_ALLOWED_CLIENT_IDS`.
+`APPFLOWY_AI_MCP_ENABLED` lets AppFlowy AI list up to 100 shared space names in a saved,
+workspace-wide chat. It returns only names visible to everyone in the chat and excludes
+private spaces. The tool is read-only and defaults to off, including on upgrades.
+You can leave it off for [chat page mentions](SEARCH_CONFIG.md#chat-page-mentions),
+[writing with selected documents](SEARCH_CONFIG.md#writing-with-selected-documents)
+and external MCP clients.
+
+The Admin MCP switch, license, membership and client policies still apply. If the workspace
+requires approval, its owner must approve `appflowy-ai`. Include that client ID if you use
+`MCP_ALLOWED_CLIENT_IDS`.
 
 1. Use a release with saved-chat support in **all three** images, `appflowy_cloud`, `ai`
    and `appflowy_mcp`. The 0.22.10 images predate this feature. Keep Cloud and MCP on the
@@ -623,7 +628,8 @@ client policies still apply. If the workspace requires approval, its owner must 
    If you use a custom proxy, block `/api/mcp/internal/ai/exchange` before the public MCP routes.
 3. Generate a dedicated key with `openssl rand -hex 32`. Store the 64 hex characters in
    `APPFLOWY_AI_MCP_CLIENT_SECRET` in the root `.env` and set `APPFLOWY_AI_MCP_ENABLED=true`.
-   Only AI and MCP receive the key. Leave `GOTRUE_JWT_AUD` and `APPFLOWY_MCP_BASE_URL` unchanged.
+   Only AI and MCP receive the key. Both services require a valid key to start with the tool
+   enabled. Leave `GOTRUE_JWT_AUD` and `APPFLOWY_MCP_BASE_URL` unchanged.
 4. Run `docker compose config --quiet`, then `docker compose up -d`.
    In a saved chat with access to the whole workspace, ask for its shared space names.
    To disable the tool, set `APPFLOWY_AI_MCP_ENABLED=false`, clear its key and run

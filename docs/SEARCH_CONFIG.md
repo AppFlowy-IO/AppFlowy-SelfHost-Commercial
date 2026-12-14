@@ -55,10 +55,6 @@ AI uses the signed-in user's session when it fetches selected documents before a
 and when the writing model calls `content_search`. Search checks the live session and the
 user's current workspace and page permissions. Anonymous writing skips both searches.
 
-Leave `APPFLOWY_AI_SEARCH_ENABLED` and `APPFLOWY_SEARCH_INTERNAL_API_KEY` out of this setup.
-The latter is still used for remote image execution in other deployments. The supplied
-self-hosted Search service processes images locally.
-
 To verify retrieval, select a document containing a distinctive fact that is absent from
 its title. Ask the writing assistant for that fact without including it in the question.
 If the title appears but the fact is missing, check your session, the document's index
