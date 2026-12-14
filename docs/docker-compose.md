@@ -489,6 +489,37 @@ Redis uses the image's default command and the [memory behavior](#redis) above. 
 
 For a local Swarm installation, follow the [Docker Swarm guide](docker-swarm.md). It uses a separate stack and direct Docker commands; the [deployment CI guide](deployment-ci.md) describes the automated checks and their limits.
 
+### Database storage on an encrypted filesystem
+
+If the host already encrypts Docker's database storage, keep the default mounts. To place the
+bundled PostgreSQL and Redis data directories on a separate encrypted filesystem on Linux,
+use [the database storage override](../docker-compose.database-storage.yml). The host or storage
+provider supplies encryption. Compose only mounts the directories.
+
+**Before switching an existing installation**, take and test a backup. Schedule a maintenance
+window, drain writes and background jobs, and preserve any pending Redis work. Stop the services
+and migrate PostgreSQL and Redis data to the new directories with ownership and permissions intact.
+An empty directory can start a fresh database. Keep the original storage until you verify the
+migration. Once writes resume, switching back to a stale copy can lose data.
+
+1. Mount the encrypted filesystem before Docker starts. Choose an absolute path unique to this
+   Compose project, for example `/srv/encrypted/project-a`. Create its `postgres` and `redis`
+   subdirectories **only on the mounted filesystem**. Keep the underlying mount point empty.
+   Compose refuses to create missing directories but cannot detect an existing unencrypted path.
+2. Use `findmnt -T /srv/encrypted/project-a/postgres` and the same command for `redis` to
+   identify each backing device. Verify encryption with the host or storage provider, for
+   example the **Encryption** field on the corresponding AWS EBS volume.
+3. Set `APPFLOWY_DATABASE_STORAGE_ROOT=/srv/encrypted/project-a` in the root `.env` and append
+   `:docker-compose.database-storage.yml` to the existing `COMPOSE_FILE` value. Preserve the
+   Backup expression and other overrides. If using explicit `-f` flags, add
+   `-f docker-compose.database-storage.yml` last on every invocation.
+4. Run `docker compose config --quiet` to validate the configuration. Before reopening traffic,
+   start the databases, check the mounts and verify your data. PostgreSQL should mount
+   `postgres` at `/var/lib/postgresql/data` and Redis should mount `redis` at `/data`.
+
+The override preserves Redis persistence settings. Check storage for backups, object data,
+search indexes, logs and any old database copies separately.
+
 ## Interactive business API documentation
 
 Self-host Cloud images containing Swagger support serve the interactive API reference automatically
