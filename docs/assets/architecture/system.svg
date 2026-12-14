@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="890" viewBox="0 0 1160 890"
+     role="img" aria-labelledby="title description">
+  <title id="title">AppFlowy Self-Hosted architecture</title>
+  <desc id="description">
+    Nginx routes AppFlowy clients to Cloud and external MCP clients to MCP. Cloud calls AI
+    for chat and writing. AI can use MCP for an optional saved-chat tool. Cloud, AI and MCP
+    query Search directly. Redis Streams carry jobs from Cloud to one or more Worker replicas,
+    then indexing tasks from Workers to Search. Search has one keyword index writer.
+    Services share PostgreSQL, Redis and S3-compatible storage.
+  </desc>
+  <defs>
+    <style>
+      text { font-family: Arial, "Liberation Sans", sans-serif; fill: #162c46; font-size: 19px }
+      .heading { font-size: 30px; font-weight: 700 }
+      .name { font-size: 24px; font-weight: 700 }
+      .label { font-size: 20px; font-weight: 700 }
+      .replica { font-size: 17px; fill: #064f44 }
+      .detail { fill: #425972 }
+      .http { fill: #2352a4; font-weight: 600 }
+      .stream { fill: #086454; font-weight: 600 }
+      .client { fill: #f5f7fa; stroke: #c3cfdc; stroke-width: 2 }
+      .service { fill: #eff5ff; stroke: #719be1; stroke-width: 2 }
+      .queue { fill: #ebfaf6; stroke: #5aad9b; stroke-width: 2 }
+      .request, .task { fill: none; stroke-width: 3; stroke-linejoin: round }
+      .request { stroke: #3566bb; marker-end: url(#blue) }
+      .task { stroke: #08806c; stroke-dasharray: 9 6; marker-end: url(#green) }
+    </style>
+    <marker id="blue" viewBox="0 0 12 12" refX="11" refY="6" markerUnits="userSpaceOnUse"
+            markerWidth="14" markerHeight="14" orient="auto">
+      <path fill="#3566bb" d="M0 0 12 6 0 12Z"/>
+    </marker>
+    <marker id="green" viewBox="0 0 12 12" refX="11" refY="6" markerUnits="userSpaceOnUse"
+            markerWidth="14" markerHeight="14" orient="auto">
+      <path fill="#08806c" d="M0 0 12 6 0 12Z"/>
+    </marker>
+  </defs>
+
+  <rect width="1160" height="890" fill="#fff"/>
+  <text class="heading" x="32" y="50">AppFlowy Self-Hosted</text>
+  <path class="request" d="M757 42h50"/>
+  <text x="819" y="49">Requests</text>
+  <path class="task" d="M950 42h50"/>
+  <text x="1012" y="49">Queued work</text>
+
+  <!-- Incoming requests -->
+  <g text-anchor="middle">
+    <rect class="client" x="32" y="86" width="288" height="80" rx="14"/>
+    <text class="label" x="176" y="119">AppFlowy clients</text>
+    <text class="detail" x="176" y="145">Web, desktop and mobile</text>
+    <path class="request" d="M320 126H433"/>
+    <rect x="436" y="86" width="288" height="80" rx="14" fill="#193754"/>
+    <text class="name" x="580" y="120" style="fill:#fff">Nginx</text>
+    <text x="580" y="146" style="fill:#dbeafe">Reverse proxy</text>
+    <path class="request" d="M840 126H727"/>
+    <rect class="client" x="840" y="86" width="288" height="80" rx="14"/>
+    <text class="label" x="984" y="119">MCP clients</text>
+    <text class="detail" x="984" y="145">External AI apps</text>
+    <path class="request" d="M526 166v19q0 12-12 12H188q-12 0-12 12v40"/>
+    <path class="request" d="M634 166v19q0 12 12 12h326q12 0 12 12v40"/>
+    <text class="http" x="340" y="225">/api and /ws</text>
+    <text class="http" x="820" y="225">/mcp and /api/mcp</text>
+  </g>
+
+  <!-- Cloud and MCP handle separate public routes. AI receives requests from Cloud. -->
+  <g text-anchor="middle">
+    <rect class="service" x="32" y="252" width="288" height="96" rx="14"/>
+    <text class="name" x="176" y="293">appflowy-cloud</text>
+    <text class="detail" x="176" y="322">APIs and realtime sync</text>
+    <path class="request" d="M320 300H433"/>
+    <text class="http" x="378" y="287">Chat</text>
+    <rect class="service" x="436" y="252" width="288" height="96" rx="14"/>
+    <text class="name" x="580" y="293">appflowy-ai</text>
+    <text class="detail" x="580" y="322">Chat and writing</text>
+    <path class="request" d="M724 300H837"/>
+    <text class="http" x="782" y="287">Chat tool</text>
+    <text class="detail" x="782" y="327">(optional)</text>
+    <rect class="service" x="840" y="252" width="288" height="96" rx="14"/>
+    <text class="name" x="984" y="293">appflowy-mcp</text>
+    <text class="detail" x="984" y="322">OAuth and workspace tools</text>
+  </g>
+
+  <!-- Queries bypass the indexing queues. -->
+  <path class="request" d="M256 348v81"/>
+  <text class="http" x="271" y="396">Queries</text>
+  <path class="request" d="M580 348v81"/>
+  <text class="http" x="595" y="396">Page context</text>
+  <path class="request" d="M984 348v81"/>
+  <text class="http" x="999" y="396">Search tool</text>
+  <rect class="service" x="212" y="432" width="916" height="96" rx="14"/>
+  <text class="name" x="252" y="473">appflowy-search</text>
+  <text class="detail" x="252" y="502">Keyword and semantic search</text>
+  <path d="M670 451v58" stroke="#abc4ed" stroke-width="2"/>
+  <text class="label" x="710" y="473">Local keyword index</text>
+  <text class="detail" x="710" y="502">One writer per index volume</text>
+
+  <!-- Arrows follow the task payload. Consumers pull from the streams. -->
+  <path class="task" d="M96 348V609"/>
+  <text class="stream" x="110" y="485">Publish</text>
+  <path class="task" d="M984 612V531"/>
+  <text class="stream" x="999" y="576">Consume</text>
+  <g text-anchor="middle">
+    <rect class="queue" x="32" y="612" width="288" height="96" rx="14"/>
+    <text class="label" x="176" y="653">Redis Streams</text>
+    <text class="detail" x="176" y="682">Background jobs</text>
+    <path class="task" d="M320 660H399"/>
+    <rect x="402" y="600" width="356" height="120" rx="16" fill="#086454"/>
+    <text class="name" x="580" y="644" style="fill:#fff">appflowy-worker</text>
+    <g fill="#d6f8ef">
+      <rect x="420" y="662" width="92" height="36" rx="7"/>
+      <rect x="522" y="662" width="92" height="36" rx="7"/>
+      <rect x="648" y="662" width="92" height="36" rx="7"/>
+    </g>
+    <text class="replica" x="466" y="686">Replica 1</text>
+    <text class="replica" x="568" y="686">Replica 2</text>
+    <text x="631" y="684" style="fill:#fff">…</text>
+    <text class="replica" x="694" y="686">Replica N</text>
+    <path class="task" d="M758 660H837"/>
+    <rect class="queue" x="840" y="612" width="288" height="96" rx="14"/>
+    <text class="label" x="984" y="653">Redis Streams</text>
+    <text class="detail" x="984" y="682">Indexing tasks</text>
+  </g>
+
+  <!-- Shared infrastructure, without drawing a line for every client connection. -->
+  <rect x="32" y="758" width="1096" height="106" rx="14" fill="#f1f5f9"/>
+  <text class="label" x="58" y="818">Shared data</text>
+  <path d="M202 780v62M508 780v62M823 780v62" stroke="#c3cfdc" stroke-width="2"/>
+  <text class="label" x="230" y="805">PostgreSQL</text>
+  <text class="detail" x="230" y="833">Workspace data, job status</text>
+  <text class="label" x="536" y="805">Redis</text>
+  <text class="detail" x="536" y="833">Streams, caches and leases</text>
+  <text class="label" x="851" y="805">MinIO or S3</text>
+  <text class="detail" x="851" y="833">Files, blobs and archives</text>
+</svg>
