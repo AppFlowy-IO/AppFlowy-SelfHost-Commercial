@@ -18,29 +18,52 @@ class SearchConfigurationTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, f'{args[0]} {args[1]} rendering failed')
         return result.stdout
 
-    def test_compose_and_swarm_preserve_explicit_blank_search_url(self):
+    def test_compose_and_swarm_share_search_url_and_preserve_explicit_blanks(self):
         source = (ROOT / 'deploy.env').read_text()
         source = '\n'.join(line for line in source.splitlines()
-                           if not line.startswith('APPFLOWY_SEARCH_SERVICE_URL=')) + '\n'
+                           if not line.startswith(('APPFLOWY_SEARCH_SERVICE_URL=', 'AI_ENABLED='))) + '\n'
         with tempfile.TemporaryDirectory(prefix='appflowy-search-config-') as directory:
             env_file = Path(directory) / 'test.env'
             env_file.write_text(source)
             for file in ('docker-compose.yml', 'docker-swarm/docker-stack.yml'):
-                for configured in (None, '', '  \t ', 'https://search.example.test:4002'):
-                    with self.subTest(file=file, configured=configured):
+                custom = 'https://search.example.test:4002'
+                for configured, ai in ((None, None), (None, 'false'), ('', 'true'),
+                                       ('  \t ', 'false'), (custom, 'false'), (custom, 'true')):
+                    with self.subTest(file=file, configured=configured, ai=ai):
                         env = clean_environment()
                         # Retired user flags must not override the fixed legacy bootstrap value.
                         env['APPFLOWY_SEARCH_ENABLED'] = 'false'
                         env['APPFLOWY_INDEXER_ENABLED'] = 'false'
+                        env['APPFLOWY_AI_SEARCH_ENABLED'] = 'false'
+                        env['APPFLOWY_SEARCH_INTERNAL_API_KEY'] = 'unused-legacy-value'
+                        env['APPFLOWY_WEB_URL'] = 'https://web.example.test'
+                        if ai is not None:
+                            env['AI_ENABLED'] = ai
                         if configured is not None:
                             env['APPFLOWY_SEARCH_SERVICE_URL'] = configured
                         command = ('docker', 'compose', '--env-file', str(env_file),
                                    '-p', 'appflowy-search-config', '-f', str(ROOT / file), 'config')
                         self.render(*command, '--quiet', env=env)
                         config = json.loads(self.render(*command, '--format', 'json', env=env))
-                        cloud = config['services']['appflowy_cloud']['environment']
+                        services = config['services']
                         expected = 'http://appflowy_search:4002' if configured is None else configured
-                        self.assertEqual(cloud['APPFLOWY_SEARCH_SERVICE_URL'], expected)
+                        for name in ('appflowy_cloud', 'ai', 'appflowy_mcp'):
+                            self.assertEqual(services[name]['environment'].get('APPFLOWY_SEARCH_SERVICE_URL'),
+                                             expected, name)
+                        # The AI fallback never changes the Search URL or disables keyword search.
+                        for name in ('appflowy_cloud', 'appflowy_worker', 'appflowy_search', 'ai'):
+                            self.assertEqual(services[name]['environment'].get('AI_ENABLED'),
+                                             env.get('AI_ENABLED', 'true'), name)
+                        search = services['appflowy_search']['environment']
+                        self.assertEqual(search['APPFLOWY_KEYWORD_SEARCH_ENABLED'], 'true')
+                        # Chat and writing use the caller's session, independently of the MCP tool.
+                        self.assertFalse(services['ai']['environment'].get('APPFLOWY_AI_MCP_CLIENT_SECRET'))
+                        for name in ('ai', 'appflowy_search'):
+                            settings = services[name]['environment']
+                            self.assertNotIn('APPFLOWY_SEARCH_INTERNAL_API_KEY', settings.keys(), name)
+                            self.assertNotIn('APPFLOWY_AI_SEARCH_ENABLED', settings.keys(), name)
+                            self.assertEqual(settings.get('APPFLOWY_WEB_URL'), env['APPFLOWY_WEB_URL'], name)
+                        cloud = services['appflowy_cloud']['environment']
                         self.assertEqual(cloud['APPFLOWY_SEARCH_ENABLED'], 'true')
                         self.assertNotIn('APPFLOWY_INDEXER_ENABLED', cloud)
 

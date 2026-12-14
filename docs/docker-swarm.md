@@ -2,6 +2,10 @@
 
 [Documentation](README.md)
 
+The stack supports online activation by default. For [network isolation](OUTBOUND_CONNECTIONS.md#choose-the-network-before-starting)
+from first boot, set `APPFLOWY_OUTBOUND_OFF=true` in `docker-swarm/.local/swarm.env`.
+Changing network isolation requires recreating the overlay while preserving the data volumes.
+
 Run a fresh AppFlowy installation on a local, single-node Docker Swarm using Docker commands directly. You need a running Docker Desktop or Docker Engine and a shell; no Python, extra packages, or setup script is required. Run these commands from the repository root.
 
 The [Swarm stack](../docker-swarm/docker-stack.yml) preserves the 12 application services from the root [docker-compose.yml](../docker-compose.yml). This walkthrough starts 11 services, leaving optional AI at zero replicas.
@@ -24,15 +28,23 @@ NGINX_TLS_PORT=18444
 
 Use `127.0.0.1` for this local setup. On some Docker versions, `localhost` resolves to IPv6 `::1`, where Swarm's published ingress port accepts a connection but does not forward it. Explicit IPv4 avoids this [Docker ingress issue](https://github.com/moby/moby/issues/53091).
 
-Set your own `POSTGRES_PASSWORD`, `GOTRUE_ADMIN_EMAIL`, `GOTRUE_ADMIN_PASSWORD`, `GOTRUE_JWT_SECRET`, `AWS_ACCESS_KEY`, and `AWS_SECRET`. Use a URL-safe PostgreSQL password, or URL-encode it in the database URLs. For this local run, keep the template defaults `GOTRUE_DISABLE_SIGNUP=false` and `GOTRUE_MAILER_AUTOCONFIRM=true` so you can register through the Web app without email confirmation. Append:
+Set your own `POSTGRES_PASSWORD`, `GOTRUE_ADMIN_EMAIL`, `GOTRUE_ADMIN_PASSWORD`, `GOTRUE_JWT_SECRET`, `AWS_ACCESS_KEY`, and `AWS_SECRET`. Use a URL-safe PostgreSQL password, or URL-encode it in the database URLs. For this local run, keep the template defaults `GOTRUE_DISABLE_SIGNUP=false` and `GOTRUE_MAILER_AUTOCONFIRM=true` so you can register through the Web app without email confirmation. Change the existing AI setting in `swarm.env` to the following value.
 
 ```bash
 AI_ENABLED=false
 ```
 
+Cloud, AI, Worker and Search use this fallback until an administrator saves the AI setting.
+Keep the internal Search address configured for keyword search. See
+[Search setup](SEARCH_CONFIG.md#setup) before upgrading AI and Search.
+
 GoTrue and MCP share `GOTRUE_JWT_AUD` from `swarm.env`. Keep the audience used by your
 installation when reusing its data. The default empty audience requires a compatible commercial
 MCP image. See [GoTrue session audience](docker-compose.md#gotrue-session-audience).
+
+For [shared spaces in saved chats](docker-compose.md#shared-spaces-in-saved-chats), put the
+dedicated `APPFLOWY_AI_MCP_CLIENT_SECRET` in `swarm.env`. AI and MCP use it automatically.
+Check any existing key before upgrading. Leave it blank to run without the tool.
 
 This file will be loaded by the shell. Keep it as trusted shell assignments, quote literal secrets with single quotes (for example, `GOTRUE_ADMIN_PASSWORD='your-password'`), and retain the template's `${...}` references so dependent URLs expand. Never commit this file; `.local/` is ignored by Git. Keep it when reusing the stack's data.
 
@@ -181,7 +193,8 @@ if [ ! -e "$APPFLOWY_SWARM_BACKUP_RUNTIME_DIR/docker-stack.restore.json" ]; then
 fi
 ```
 
-The Backup overlay sets MCP to zero replicas and clears its advertised origin in Cloud and Web.
+The Backup overlay sets MCP to zero replicas, clears its advertised origin in Cloud and Web,
+and clears the saved-chat credential for AI and MCP even when `swarm.env` contains a key.
 Use all four files in place of the deployment command in step 3. Follow the same staged startup,
 omitting `appflowy-swarm_appflowy_mcp=1`.
 
