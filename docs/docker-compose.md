@@ -491,6 +491,9 @@ For a local Swarm installation, follow the [Docker Swarm guide](docker-swarm.md)
 
 ### Database storage on an encrypted filesystem
 
+For a walkthrough with screenshots, migration commands and verification steps, see
+[Encrypt PostgreSQL storage with Docker Compose](POSTGRES_ENCRYPTION.md).
+
 If the host already encrypts Docker's database storage, keep the default mounts. To place the
 bundled PostgreSQL and Redis data directories on a separate encrypted filesystem on Linux,
 use [the database storage override](../docker-compose.database-storage.yml). The host or storage
