@@ -681,13 +681,14 @@ connections; include it in your [connection budget](HARDWARE_SIZING.md#connectio
 after Cloud and uses the same database, Redis, object storage, and Search settings. On
 `docker compose stop` or a recreate, open `GET /mcp` streams end at once, and Compose waits up to
 90 seconds (`stop_grace_period`) for tool calls in flight and the audit queue to finish. Upgrade
-Cloud, Worker, Search, and MCP together.
+Cloud, Worker, AI, Search, and MCP together.
 
 ## Search admission
 
 Compose passes `APPFLOWY_SEARCH_SERVICE_URL` to Cloud, AI and MCP. If the setting is absent
 from an existing `.env`, all three use `http://appflowy_search:4002`. Use a trusted internal
-address because AI forwards the sender's authorization to Search for chat page checks.
+address because AI forwards the signed-in user's session for chat page checks, evidence
+and writing searches. The saved-chat MCP switch is independent.
 To deploy without Search, explicitly clear the value in `.env`.
 
 ```dotenv
@@ -702,8 +703,7 @@ docker compose up -d appflowy_cloud ai appflowy_mcp
 
 An empty or whitespace-only value leaves Search unconfigured. Cloud records admission for
 the installation. Worker, MCP and Search observe it through notifications and a five-second
-recovery poll. See [Chat page mentions](SEARCH_CONFIG.md#chat-page-mentions) for AI setup
-and checks when the chat menu offers only people.
+recovery poll.
 
 Cloud checks configured Search every 10 seconds. A new installation waits for two consecutive
 healthy checks before accepting indexing work. An enabled installation continues queuing during
@@ -719,14 +719,32 @@ restore the URL and recreate the services, Cloud resumes health checks. Indexing
 two successes.
 Use the same Search configuration on every Cloud replica.
 
+### AI and document search
+
+The pinned 0.22.10 images predate chat page mentions and session-based writing search.
+When moving to a compatible release, upgrade AI and Search together. See
+[Chat page mentions](SEARCH_CONFIG.md#chat-page-mentions) if the chat menu offers only people,
+and [Writing with selected documents](SEARCH_CONFIG.md#writing-with-selected-documents)
+to test whether a writing answer uses page content. AI and Search use `APPFLOWY_WEB_URL`
+to link to pages in the browser.
+
+A saved **Enable AI Features** setting in Admin takes precedence. Until one is saved,
+Cloud, AI, Worker and Search each read `AI_ENABLED` (default `true`). To turn AI off by
+default while keeping keyword search, set `AI_ENABLED=false` and keep the Search URL
+configured. After changing that fallback on an existing release, recreate the four services.
+
+```bash
+docker compose up -d appflowy_cloud ai appflowy_worker appflowy_search
+```
+
 ### Server compatibility and rollout
 
 The minimum server capability is **URL-derived admission with automatic Search health checks**.
 A numbered published server release containing that capability has not yet been qualified for
 this deployment change. These configuration files alone do not add it to an older image. Before
 relying on an empty URL or automatic outage pause/recovery, deploy a matching server release and
-verify the admission states in Admin. Upgrade Cloud, Worker, Search, and MCP together, with Cloud
-migrations completing first; mixed Cloud versions can overwrite the shared admission decision.
+verify the admission states in Admin. Upgrade Cloud, Worker, AI, Search and MCP together. Let
+Cloud finish its migrations first. Mixed Cloud versions can overwrite the admission decision.
 
 Compose and Swarm supply a fixed `APPFLOWY_SEARCH_ENABLED=true` inside Cloud for bootstrap
 compatibility with older images that otherwise disable Search on fresh installations. It is not

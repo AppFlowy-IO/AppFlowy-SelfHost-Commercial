@@ -75,6 +75,11 @@ Both integration workflows use the images configured in the proposed Compose fil
 branches. A manual Backup run may override its Backup image to qualify a matching build.
 Incompatible Cloud, MCP or Backup images must be corrected at publication.
 
+When moving from key-based to session-based [writing search](SEARCH_CONFIG.md#writing-with-selected-documents),
+update the `ai` and `appflowy_search` images together. A healthy service can still reject the
+other version's credentials. Verify both chat page mentions and a writing answer that depends
+on the contents of a selected page before rolling out the pair.
+
 Cloud releases can retain the existing Backup pin when its code and migration catalog
 are unchanged. Backup does not need rebuilding for every server image update.
 When Cloud adds migrations, publish Backup from the same Cloud commit and include its

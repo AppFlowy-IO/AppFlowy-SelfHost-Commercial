@@ -159,7 +159,7 @@ def convert_environment(name: str, service: dict) -> None:
         else:
             service['environment'] = {**defaults, **environment}
     exclude_compose_log_environment(name, service)
-    if name in ('appflowy_cloud', 'appflowy_mcp', 'appflowy_web'):
+    if name in ('appflowy_cloud', 'appflowy_mcp', 'appflowy_web', 'ai', 'appflowy_search'):
         env = service['environment']
         if isinstance(env, list):
             for index, entry in enumerate(env):

@@ -12,7 +12,10 @@ For a new installation, follow the [Docker Compose guide](docker-compose.md). Fo
 2. Keep Search connected to the same PostgreSQL, Redis, and object storage as Cloud. The supplied Compose file passes these settings to Search.
 3. Keep Search on the internal network. Cloud, AI and MCP must all be able to reach the trusted address in `APPFLOWY_SEARCH_SERVICE_URL`.
 
-Use compatible Cloud, Worker, and Search releases. When upgrading, allow Cloud to finish its database migrations before starting the updated Worker and Search services.
+Use compatible Cloud, Worker, AI, Search and MCP releases. Let Cloud finish its database
+migrations before starting the other updated services. Upgrade AI and Search together when
+switching to session-based writing search. Mixing versions that expect different credentials
+can leave writing answers without the selected document context.
 
 With the matching server release, indexing follows the configured Search URL and observed health.
 An explicitly blank `APPFLOWY_SEARCH_SERVICE_URL` stops new indexing work. Sustained health
@@ -25,21 +28,41 @@ deployment configuration alone.
 
 ## Chat page mentions
 
-The pinned 0.22.10 server images predate chat page mentions. Use compatible Cloud, AI,
-Search and client releases that support the feature. Updating Compose alone cannot add it.
+The pinned 0.22.10 images predate chat page mentions and session-based writing search.
+Use a compatible release of the server services and client. Updating Compose alone
+cannot add these features.
 
-When upgrading, use the updated [Compose file](../docker-compose.yml) so the `ai` service
-receives the Search URL. A value in `.env` alone has no effect on an older service definition
-that omits it. If the other services already use the correct address, run
-`docker compose up -d ai` to recreate AI with the new setting.
-
-Chat checks pages with the sender's session. You can leave the
+With compatible images, chat checks pages using the sender's session. Keep
+`APPFLOWY_SEARCH_SERVICE_URL` pointed at the trusted internal Search service. Compose
+and Swarm default to `http://appflowy_search:4002` when the setting is absent. An explicit
+blank disables this connection. You can leave the
 [saved-chat MCP tool](docker-compose.md#shared-spaces-in-saved-chats) off.
-`APPFLOWY_SEARCH_INTERNAL_API_KEY` is for the separate content search tool outside chat.
 
-To verify, reopen a chat whose parent page you can read and type `@` followed by a known
-page title. If only people appear, check that AI received the Search URL and that you can
-open both the chat and its parent page. The document editor has a separate mention lookup.
+To verify, open a saved chat and type `@` followed by the title of a page you can read.
+If the menu shows only people, check these items in order.
+
+1. Confirm that you can open the chat, its parent page and the target page. The document
+   editor uses a separate mention lookup, so its results do not test the chat connection.
+2. Confirm that the `ai` service uses the updated [Compose file](../docker-compose.yml).
+   An older file can omit the Search URL even when it appears in `.env`. If only AI was
+   missing the address, run `docker compose up -d ai`. If you changed the address,
+   [recreate all three callers](docker-compose.md#search-admission).
+3. Check the [Search overview](#check-search) for service health and indexing progress.
+
+## Writing with selected documents
+
+AI uses the signed-in user's session when it fetches selected documents before answering
+and when the writing model calls `content_search`. Search checks the live session and the
+user's current workspace and page permissions. Anonymous writing skips both searches.
+
+Leave `APPFLOWY_AI_SEARCH_ENABLED` and `APPFLOWY_SEARCH_INTERNAL_API_KEY` out of this setup.
+The latter is still used for remote image execution in other deployments. The supplied
+self-hosted Search service processes images locally.
+
+To verify retrieval, select a document containing a distinctive fact that is absent from
+its title. Ask the writing assistant for that fact without including it in the question.
+If the title appears but the fact is missing, check your session, the document's index
+status and the AI and Search image versions.
 
 ## Configure the index path
 
@@ -94,7 +117,9 @@ Changing the embedding model requires regenerating existing embeddings. Turning 
 
 ## Apply changes
 
-From the deployment directory, with compatible Cloud and its dependencies already running:
+For index settings on an existing release, use the same Compose files and project name
+as your running installation. Once Cloud and its dependencies are ready, run these commands
+from the deployment directory.
 
 ```bash
 docker compose config --quiet
@@ -102,8 +127,17 @@ docker compose pull appflowy_search
 docker compose up -d --no-deps appflowy_search
 ```
 
-Use the same Compose files and project name as your existing deployment. If you changed the
-Search address, [recreate Cloud, AI and MCP](docker-compose.md#search-admission) as well.
+For the writing search upgrade, first select a release with compatible images and let Cloud
+finish its migrations. Then update both services together.
+
+```bash
+docker compose config --quiet
+docker compose pull ai appflowy_search
+docker compose up -d --no-deps ai appflowy_search
+```
+
+If you changed the Search address, [recreate Cloud, AI and MCP](docker-compose.md#search-admission)
+as well.
 
 Adding a variable to `.env` only takes effect when Compose passes it to the service. Use `up -d` to apply configuration changes; restarting an existing container alone does not update its environment.
 

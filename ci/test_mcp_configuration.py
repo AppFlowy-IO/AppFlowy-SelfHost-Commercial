@@ -214,6 +214,9 @@ class McpConfigurationTests(unittest.TestCase):
                         for name in ('appflowy_cloud', 'appflowy_mcp', 'appflowy_web'):
                             self.assertEqual(services[name]['environment']['APPFLOWY_MCP_BASE_URL'],
                                              origin if value is None else value, name)
+                        # Native Swarm expands only one level of the Web URL fallback.
+                        for name in ('appflowy_cloud', 'appflowy_mcp', 'ai', 'appflowy_search'):
+                            self.assertEqual(services[name]['environment']['APPFLOWY_WEB_URL'], web, name)
                         self.assertEqual(services['appflowy_mcp']['environment']['APPFLOWY_CORS_ALLOWED_ORIGINS'], web)
             # Swarm Backup scales MCP down even if the base stack opts in to AI tools.
             with path.open('a') as settings:

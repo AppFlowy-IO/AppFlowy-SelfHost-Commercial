@@ -206,6 +206,7 @@ services:
       # Preserve an explicitly empty URL when Search is deliberately unconfigured.
       - APPFLOWY_SEARCH_SERVICE_URL=${APPFLOWY_SEARCH_SERVICE_URL-http://appflowy_search:4002}
       - APPFLOWY_SEARCH_REQUEST_TIMEOUT_SECS=${APPFLOWY_SEARCH_REQUEST_TIMEOUT_SECS:-10}
+      # Before Admin saves a setting, Cloud, AI, Worker and Search read the same fallback.
       - AI_ENABLED=${AI_ENABLED:-true}
       # SIGNUP_WHITELIST_ENABLED=true requires GOTRUE_DISABLE_SIGNUP=false on
       # the gotrue service. The whitelist is enforced by GoTrue's
@@ -252,6 +253,7 @@ services:
     image: appflowyinc/appflowy_ai:0.22.10@sha256:d72bacc7eed0ecd664b67654e46a1e3d9d07e7365300685a8213593131d99840
     environment:
       - AI_SERVER_PORT=${AI_SERVER_PORT}
+      - AI_ENABLED=${AI_ENABLED:-true}
       - OPENAI_API_KEY=${AI_OPENAI_API_KEY}
       - DEFAULT_AI_MODEL=gpt-4.1-mini # Make sure the model is available in your OpenAI account
       - DEFAULT_AI_COMPLETION_MODEL=gpt-4.1-mini # Make sure the model is available in your OpenAI account
@@ -265,6 +267,8 @@ services:
       - AI_USE_MINIO=${APPFLOWY_S3_USE_MINIO}
       - AI_MINIO_URL=${APPFLOWY_S3_MINIO_URL}
       - AI_APPFLOWY_HOST=${APPFLOWY_BASE_URL}
+      - APPFLOWY_WEB_URL=${APPFLOWY_WEB_URL:-${APPFLOWY_BASE_URL}}
+      # Chat and writing send the user's session only to this trusted Search service.
       - APPFLOWY_SEARCH_SERVICE_URL=${APPFLOWY_SEARCH_SERVICE_URL-http://appflowy_search:4002}
       # Use the default service network for both the exchange and tool calls.
       - APPFLOWY_AI_MCP_ENABLED=${APPFLOWY_AI_MCP_ENABLED:-false}
@@ -296,6 +300,7 @@ services:
       - RUST_LOG=${RUST_LOG:-info}
       - APPFLOWY_ENVIRONMENT=production
       - APPFLOWY_WORKER_ENVIRONMENT=production
+      - AI_ENABLED=${AI_ENABLED:-true}
       - APPFLOWY_WORKER_DATABASE_URL=${APPFLOWY_WORKER_DATABASE_URL}
       - APPFLOWY_WORKER_DATABASE_NAME=${APPFLOWY_WORKER_DATABASE_NAME}
       - APPFLOWY_WORKER_IMPORT_TICK_INTERVAL=30
@@ -330,6 +335,8 @@ services:
       - APPFLOWY_SEARCH_HOST=${APPFLOWY_SEARCH_HOST:-[::]}
       - APPFLOWY_SEARCH_PORT=${APPFLOWY_SEARCH_PORT:-4002}
       - APPFLOWY_SEARCH_DATABASE_URL=${APPFLOWY_DATABASE_URL}
+      - AI_ENABLED=${AI_ENABLED:-true}
+      - APPFLOWY_WEB_URL=${APPFLOWY_WEB_URL:-${APPFLOWY_BASE_URL}}
       - AI_OPENAI_API_KEY=${AI_OPENAI_API_KEY}
       - AZURE_OPENAI_API_KEY=${AZURE_OPENAI_API_KEY:-}
       - AZURE_OPENAI_ENDPOINT=${AZURE_OPENAI_ENDPOINT:-}

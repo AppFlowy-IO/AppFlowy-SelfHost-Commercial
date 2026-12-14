@@ -24,11 +24,15 @@ NGINX_TLS_PORT=18444
 
 Use `127.0.0.1` for this local setup. On some Docker versions, `localhost` resolves to IPv6 `::1`, where Swarm's published ingress port accepts a connection but does not forward it. Explicit IPv4 avoids this [Docker ingress issue](https://github.com/moby/moby/issues/53091).
 
-Set your own `POSTGRES_PASSWORD`, `GOTRUE_ADMIN_EMAIL`, `GOTRUE_ADMIN_PASSWORD`, `GOTRUE_JWT_SECRET`, `AWS_ACCESS_KEY`, and `AWS_SECRET`. Use a URL-safe PostgreSQL password, or URL-encode it in the database URLs. For this local run, keep the template defaults `GOTRUE_DISABLE_SIGNUP=false` and `GOTRUE_MAILER_AUTOCONFIRM=true` so you can register through the Web app without email confirmation. Append:
+Set your own `POSTGRES_PASSWORD`, `GOTRUE_ADMIN_EMAIL`, `GOTRUE_ADMIN_PASSWORD`, `GOTRUE_JWT_SECRET`, `AWS_ACCESS_KEY`, and `AWS_SECRET`. Use a URL-safe PostgreSQL password, or URL-encode it in the database URLs. For this local run, keep the template defaults `GOTRUE_DISABLE_SIGNUP=false` and `GOTRUE_MAILER_AUTOCONFIRM=true` so you can register through the Web app without email confirmation. Change the existing AI setting in `swarm.env` to the following value.
 
 ```bash
 AI_ENABLED=false
 ```
+
+Cloud, AI, Worker and Search use this fallback until an administrator saves the AI setting.
+Keep the internal Search address configured for keyword search. See
+[Search setup](SEARCH_CONFIG.md#setup) before upgrading AI and Search.
 
 GoTrue and MCP share `GOTRUE_JWT_AUD` from `swarm.env`. Keep the audience used by your
 installation when reusing its data. The default empty audience requires a compatible commercial
