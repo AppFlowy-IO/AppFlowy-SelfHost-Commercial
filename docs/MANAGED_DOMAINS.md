@@ -16,8 +16,9 @@ so they can recover access.
 
 - Sign in to AppFlowy Admin as an instance administrator on a Seed plan or
   higher. Keep this session open in a separate browser for recovery.
-- Check the [upgrade requirements](#upgrade-checklist) before enabling a policy.
-  Older Cloud or Admin builds may have no **Managed domains** section.
+- **Admin 0.22.8** includes these controls. Cloud and GoTrue also need
+  managed-domain support. Check the [upgrade requirements](#upgrade-checklist)
+  if **Managed domains** is missing or you can't save a policy.
 - For SAML, configure [Microsoft Entra ID](Entra_ID_SAML.md) or [Okta](OKTA_SAML.md)
   and assign a test employee to the application. For session or workspace rules
   alone, skip the SAML steps.
@@ -167,9 +168,10 @@ back in immediately. For offboarding, use [SCIM deactivation](SCIM_OPERATIONS.md
 3. With the bundled proxy, open `https://your-domain/gotrue/settings`. Check
    that `managed_domain_policy_version` is at least `1`. For [SAML](docker-compose.md#saml),
    also check that `saml_enabled` is `true`.
-4. Upgrade Cloud, Admin and Web. Check **every replica** before enforcement.
-   Confirm that Admin shows **Managed domains** and test a fresh employee
-   sign-in. The provider chooser requires Web support.
+4. Upgrade Cloud and Admin. Check **every replica** before enforcement.
+   Open **Authentication → SAML SSO** and confirm that **Managed domains**
+   appears. Test a fresh employee sign-in. For the provider chooser and
+   required sign-in prompt, also install a Web build with managed-domain support.
 
 Before rolling back to older Cloud or GoTrue builds, remove domain policies
 and review the [SCIM account linking requirements](SCIM_SAML_ACCOUNT_LINKING.md).
