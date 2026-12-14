@@ -8,9 +8,9 @@
 
 For a new installation, follow the [Docker Compose guide](docker-compose.md). For an existing installation:
 
-1. Set `APPFLOWY_SEARCH_VERSION` in your existing `.env` to the version recommended for your AppFlowy release.
+1. Use the Search image pinned in the Compose file for your release. Keep your existing `.env`.
 2. Keep Search connected to the same PostgreSQL, Redis, and object storage as Cloud. The supplied Compose file passes these settings to Search.
-3. Keep Search on the internal network. Change `APPFLOWY_SEARCH_SERVICE_URL` only if Cloud must connect to a different Search address.
+3. Keep Search on the internal network. Cloud, AI and MCP must all be able to reach the trusted address in `APPFLOWY_SEARCH_SERVICE_URL`.
 
 Use compatible Cloud, Worker, and Search releases. When upgrading, allow Cloud to finish its database migrations before starting the updated Worker and Search services.
 
@@ -22,6 +22,24 @@ states and storage observations; there is no installation-wide enable/disable sw
 See [Search admission and server compatibility](docker-compose.md#search-admission) for timing,
 configuration, and the required service upgrade. Older images do not gain this behavior from
 deployment configuration alone.
+
+## Chat page mentions
+
+The pinned 0.22.10 server images predate chat page mentions. Use compatible Cloud, AI,
+Search and client releases that support the feature. Updating Compose alone cannot add it.
+
+When upgrading, use the updated [Compose file](../docker-compose.yml) so the `ai` service
+receives the Search URL. A value in `.env` alone has no effect on an older service definition
+that omits it. If the other services already use the correct address, run
+`docker compose up -d ai` to recreate AI with the new setting.
+
+Chat checks pages with the sender's session. You can leave the
+[saved-chat MCP tool](docker-compose.md#shared-spaces-in-saved-chats) off.
+`APPFLOWY_SEARCH_INTERNAL_API_KEY` is for the separate content search tool outside chat.
+
+To verify, reopen a chat whose parent page you can read and type `@` followed by a known
+page title. If only people appear, check that AI received the Search URL and that you can
+open both the chat and its parent page. The document editor has a separate mention lookup.
 
 ## Configure the index path
 
@@ -84,7 +102,8 @@ docker compose pull appflowy_search
 docker compose up -d --no-deps appflowy_search
 ```
 
-Use the same Compose files and project name as your existing deployment. If you changed Cloud's Search address, recreate Cloud as well.
+Use the same Compose files and project name as your existing deployment. If you changed the
+Search address, [recreate Cloud, AI and MCP](docker-compose.md#search-admission) as well.
 
 Adding a variable to `.env` only takes effect when Compose passes it to the service. Use `up -d` to apply configuration changes; restarting an existing container alone does not update its environment.
 

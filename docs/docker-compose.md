@@ -685,24 +685,25 @@ Cloud, Worker, Search, and MCP together.
 
 ## Search admission
 
-This Compose deployment includes Search and defaults `APPFLOWY_SEARCH_SERVICE_URL` to
-`http://appflowy_search:4002`. When deliberately deploying without Search, explicitly clear the
-value in `.env`:
+Compose passes `APPFLOWY_SEARCH_SERVICE_URL` to Cloud, AI and MCP. If the setting is absent
+from an existing `.env`, all three use `http://appflowy_search:4002`. Use a trusted internal
+address because AI forwards the sender's authorization to Search for chat page checks.
+To deploy without Search, explicitly clear the value in `.env`.
 
 ```dotenv
 APPFLOWY_SEARCH_SERVICE_URL=
 ```
 
-Recreate Cloud to apply the updated environment:
+After changing the address, apply the new environment to each service.
 
 ```bash
-docker compose up -d appflowy_cloud
+docker compose up -d appflowy_cloud ai appflowy_mcp
 ```
 
-An absent variable keeps the bundled service default; an explicitly empty or whitespace-only
-value means Search is unconfigured. Cloud records admission for the installation, and Worker,
-MCP, and Search observe it through notifications and a five-second recovery poll. There is no
-Admin enable/disable switch. AI and individual indexing capabilities retain narrower controls.
+An empty or whitespace-only value leaves Search unconfigured. Cloud records admission for
+the installation. Worker, MCP and Search observe it through notifications and a five-second
+recovery poll. See [Chat page mentions](SEARCH_CONFIG.md#chat-page-mentions) for AI setup
+and checks when the chat menu offers only people.
 
 Cloud checks configured Search every 10 seconds. A new installation waits for two consecutive
 healthy checks before accepting indexing work. An enabled installation continues queuing during
@@ -713,8 +714,9 @@ storage and queue retention. The Admin Search overview shows checking, degraded,
 recovering states, the last failure, and the next check. An existing enabled installation keeps
 admission during its first health checks when upgrading to this policy.
 
-Unconfigured Search stops new indexing tasks and pauses consumers after propagation. Restoring
-the service URL and recreating Cloud starts health checks; indexing resumes after two successes.
+Unconfigured Search stops new indexing tasks and pauses consumers after propagation. When you
+restore the URL and recreate the services, Cloud resumes health checks. Indexing resumes after
+two successes.
 Use the same Search configuration on every Cloud replica.
 
 ### Server compatibility and rollout

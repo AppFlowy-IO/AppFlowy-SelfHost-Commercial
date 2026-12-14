@@ -18,7 +18,7 @@ class SearchConfigurationTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, f'{args[0]} {args[1]} rendering failed')
         return result.stdout
 
-    def test_compose_and_swarm_preserve_explicit_blank_search_url(self):
+    def test_compose_and_swarm_share_search_url_and_preserve_explicit_blanks(self):
         source = (ROOT / 'deploy.env').read_text()
         source = '\n'.join(line for line in source.splitlines()
                            if not line.startswith('APPFLOWY_SEARCH_SERVICE_URL=')) + '\n'
@@ -38,9 +38,17 @@ class SearchConfigurationTests(unittest.TestCase):
                                    '-p', 'appflowy-search-config', '-f', str(ROOT / file), 'config')
                         self.render(*command, '--quiet', env=env)
                         config = json.loads(self.render(*command, '--format', 'json', env=env))
-                        cloud = config['services']['appflowy_cloud']['environment']
+                        services = config['services']
                         expected = 'http://appflowy_search:4002' if configured is None else configured
-                        self.assertEqual(cloud['APPFLOWY_SEARCH_SERVICE_URL'], expected)
+                        for name in ('appflowy_cloud', 'ai', 'appflowy_mcp'):
+                            self.assertEqual(services[name]['environment'].get('APPFLOWY_SEARCH_SERVICE_URL'),
+                                             expected, name)
+                        # Chat reads pages with the sender's session, even with the MCP tool off.
+                        self.assertEqual(services['ai']['environment']['APPFLOWY_AI_MCP_ENABLED'], 'false')
+                        for name in ('ai', 'appflowy_search'):
+                            self.assertNotIn('APPFLOWY_SEARCH_INTERNAL_API_KEY',
+                                             services[name]['environment'].keys(), name)
+                        cloud = services['appflowy_cloud']['environment']
                         self.assertEqual(cloud['APPFLOWY_SEARCH_ENABLED'], 'true')
                         self.assertNotIn('APPFLOWY_INDEXER_ENABLED', cloud)
 

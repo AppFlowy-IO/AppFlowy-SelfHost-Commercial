@@ -265,6 +265,7 @@ services:
       - AI_USE_MINIO=${APPFLOWY_S3_USE_MINIO}
       - AI_MINIO_URL=${APPFLOWY_S3_MINIO_URL}
       - AI_APPFLOWY_HOST=${APPFLOWY_BASE_URL}
+      - APPFLOWY_SEARCH_SERVICE_URL=${APPFLOWY_SEARCH_SERVICE_URL-http://appflowy_search:4002}
       # Use the default service network for both the exchange and tool calls.
       - APPFLOWY_AI_MCP_ENABLED=${APPFLOWY_AI_MCP_ENABLED:-false}
       - APPFLOWY_AI_MCP_URL=http://appflowy_mcp:8002/mcp
