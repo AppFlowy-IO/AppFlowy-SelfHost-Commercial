@@ -185,7 +185,7 @@ The MCP service's binary must also include self-host support. It follows the sam
 
 ## What is recorded
 
-The current implementation records these **62 event types** through the supported paths described here. Use the exact value in the **Event type** filter or API. The picker's suggestions contain common types only; use **Use "…"** to select a type that is not suggested.
+Use the exact event type in the **Event type** filter or API. If a value is missing from the suggestions, type it and select **Use "…"**.
 
 | Area | Event types |
 | --- | --- |
@@ -207,12 +207,14 @@ The current implementation records these **62 event types** through the supporte
 | Admin user management | `admin.user.role.updated`, `admin.user.password.reset`, `admin.user.spam.marked`, `admin.user.spam.unmarked` |
 | Spam-signal management | `admin.spam_signal.deleted`, `admin.spam_signal.purged` |
 | Publishing protection | `publish.blocked_spam_signal` |
+| [Managed domains](MANAGED_DOMAINS.md) | `auth.domain.added`, `auth.domain.verified`, `auth.domain.policy_updated`, `auth.domain.removed`, `auth.domain.signed_out`, `auth.domain.user_signed_out` |
 | Security and audit access | `security.suspicious_activity.detected`, `security.audit_log.access_denied`, `security.audit_log.exported` |
 | MCP tool activity | `mcp.tool.call` |
 
 ### How to interpret the events
 
 - **Workspace creation:** `workspace.created` is recorded during new-user setup when the initial workspace is provisioned. Creating an additional workspace does not currently emit this event.
+- **Managed domains** — When recording is enabled, select **All workspaces** to find these instance-wide security events. `auth.domain.signed_out` records a domain sign-out. `auth.domain.user_signed_out` records an administrator signing one employee out across devices.
 - **Authentication:** `user.signin` and `user.signin.failed` describe outcomes of the Cloud token-verification endpoint. A verification failure also emits `security.suspicious_activity.detected`. These events do not cover every login attempt rejected by GoTrue or an external identity provider before reaching Cloud. `user.signout` records a sign-out request, including when the upstream logout call fails.
 - **Permissions and sharing:** direct grants and revocations describe actual access changes. Pending, skipped, or unchanged recipients do not produce grant-change events. `document.shared.external` accompanies grants or changes through the direct-share flow. The group permission events apply to page subtrees.
 - **Directory sync:** SCIM user/group lifecycle and effective membership/role reconciliation can appear as separate events because they happen in separate operations. `directory.connection.settings.changed` covers default-role, group-role mapping, and enablement changes. See [SCIM Provisioning](SCIM.md).

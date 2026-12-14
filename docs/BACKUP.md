@@ -104,6 +104,11 @@ These are two different downloads:
 
 For an export, you can keep the original content, replace user details, or replace both user details and content. Review the chosen option before sharing the export. When user details are replaced, the separate email-mapping CSV links original emails to replacement emails; keep that CSV private.
 
+Full recovery keeps [managed domains](MANAGED_DOMAINS.md) and policies as of the backup.
+Both export options that replace user details omit domain verification records,
+policies and pending sign-ins. After restoring either export, check any custom
+database grants, verify domains again and reapply policies before reopening access.
+
 ![Completed backup report and ZIP download](../asset/backup-report-download.png)
 
 Recovery backups stay in the server's private backup storage. Their manifest is not a downloadable copy of the server; create an export when you need a portable ZIP.
@@ -116,7 +121,7 @@ A restore replaces the server's workspaces, pages, databases, files, and account
 2. On a completed recovery backup, open **More → Restore server**. To restore a downloaded export on a target installation, start with **Restore from ZIP**.
 3. Read the confirmation, type `RESTORE`, and confirm that current data will be replaced.
 4. Wait for the job to finish. The server may disconnect during the final switch. Sign in again using an account from the restored backup.
-5. Verify your workspaces, page hierarchy, databases, files, and permissions before reconnecting other clients.
+5. Verify your workspaces, page hierarchy, databases, files, and permissions before reconnecting other clients. If you require SAML, test a regular employee’s sign-in with the required provider.
 
 Search results return as the restored workspaces are reindexed. This applies whether the backup
 included Search data or omitted it; the active index starts fresh. Restore selects a fresh Redis

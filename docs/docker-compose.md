@@ -560,7 +560,10 @@ docker compose up -d gotrue
 
 ## SAML
 
-For Okta, follow the [SAML setup guide](OKTA_SAML.md). The SAML settings forwarded to GoTrue are `GOTRUE_SAML_ENABLED` and `GOTRUE_SAML_PRIVATE_KEY`; configure them in the root `.env`.
+Configure `GOTRUE_SAML_ENABLED` and `GOTRUE_SAML_PRIVATE_KEY` in the root `.env`.
+Follow the [Microsoft Entra ID](Entra_ID_SAML.md) or [Okta](OKTA_SAML.md) guide.
+To require SAML or offer several providers for the same email domain, use
+[Managed domains](MANAGED_DOMAINS.md) in AppFlowy Admin after testing sign-in.
 
 ## Enterprise identity
 

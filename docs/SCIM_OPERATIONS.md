@@ -200,6 +200,9 @@ You can change a SCIM email without enabling SAML sign-in.
 
 A sign-in email applies across the entire installation. Give this permission only to a directory
 you trust to manage **both** the old and new email domains. Use a test user first.
+When the domain changes, check the [new domain’s policy](MANAGED_DOMAINS.md) before
+the move. Confirm the employee can use its required provider and sign in to the
+original workspace with the new address.
 
 1. In AppFlowy Admin, open **Authentication → SCIM Provisioning**. Find the connection by name and workspace.
    Copy the ID under **Name**. The ID under **Workspace** identifies the destination workspace.

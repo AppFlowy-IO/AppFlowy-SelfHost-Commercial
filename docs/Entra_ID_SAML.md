@@ -142,9 +142,9 @@ explains the corresponding Entra controls.
 1. Open your AppFlowy Admin console and go to **Authentication → SAML SSO**.
 2. Add a provider, select **Microsoft Entra ID (Azure AD)**, and enter the
    **App Federation Metadata Url** copied from Entra.
-3. Configure the email domains used to select this provider from AppFlowy's SAML
-   sign-in form. If another provider already uses the domain, leave the field
-   empty and [add both providers to the verified domain](MANAGED_DOMAINS.md).
+3. Under **Allowed Domains**, enter your employees’ email domain. If another
+   provider already uses it, leave it out here. For distinct SAML issuers,
+   [add both providers to the verified domain](MANAGED_DOMAINS.md#2-choose-how-employees-sign-in).
 4. Save and confirm that the provider appears in the list.
 
 <a href="assets/entra-id-saml/05-admin-saml-provider.png"><img src="assets/entra-id-saml/05-admin-saml-provider.png" alt="Add Microsoft Entra ID as a SAML provider in AppFlowy Admin" width="640"></a>
@@ -162,21 +162,17 @@ and refresh the provider list; a restart of the same image does not change the p
 
 ## Step 4: Connect existing SCIM accounts
 
-When SCIM creates users before their first SAML sign-in, configure the explicit
-[SCIM–SAML account link](SCIM_SAML_ACCOUNT_LINKING.md). It preserves the original
-account, workspace membership, content, and permissions. An email match alone
-does not connect legacy SAML accounts.
-
-**The account-linking feature is unreleased** and requires coordinated Cloud,
-GoTrue, and Admin Frontend builds containing it. The provider-parser fix above
-does not add account linking. Follow the linking guide for availability checks,
-the trusted provider setting, and preview/confirmation of an eligible empty
-duplicate-account repair.
+If SCIM created the test employee, configure [SCIM–SAML account linking](SCIM_SAML_ACCOUNT_LINKING.md)
+**before testing the provider**, including **Test in Browser**. Select the trusted
+provider for the SCIM connection. This needs compatible Cloud, GoTrue and Admin
+builds. Matching email addresses alone can result in a separate account.
+If a duplicate already exists, use the [repair preview](SCIM_SAML_ACCOUNT_LINKING.md#repair-an-existing-empty-duplicate)
+before making any changes.
 
 Upgrade the Backup service to a build that recognizes the new authentication
 schema before creating redacted exports. Keep the matching GoTrue build while
-linking is enabled: an older GoTrue image can start but cannot enforce the new
-SCIM sign-in requirement.
+linking is enabled. An older GoTrue image may ignore the requirement to provision
+users before sign-in.
 
 <a href="assets/entra-id-saml/06-admin-scim-saml-trust.png"><img src="assets/entra-id-saml/06-admin-scim-saml-trust.png" alt="Review and confirm a trusted SAML provider on a SCIM connection" width="640"></a>
 
@@ -185,8 +181,12 @@ linking**, choose the provider, and explicitly review and confirm the trust.*
 
 ## Step 5: Test Web and Desktop sign-in
 
-1. In a fresh AppFlowy Web session, choose SAML SSO and enter the test user's
-   email. Complete the Microsoft sign-in.
+In Admin, select **… → Test SSO login → Test in Browser** and check
+**SSO Test Result**. Keep the result private. Then test the employee’s access.
+
+1. In a fresh AppFlowy Web session, select **Continue with SSO**, enter the
+   employee’s work email and select **Continue**. If asked to choose a provider,
+   select the Entra provider you configured. Complete Microsoft sign-in.
 2. Confirm the original AppFlowy account and the expected workspace. Open an
    existing document and database. Verify the user's current edit or read-only
    permissions.
@@ -200,14 +200,20 @@ linking**, choose the provider, and explicitly review and confirm the trust.*
 SAML sign-in does not assign workspace roles or group permissions. Test SCIM
 group moves and offboarding with the [Entra provisioning guide](ENTRA_SCIM_AUTO_SYNC.md).
 
+To require Microsoft sign-in, [verify the email domain and require the Entra
+SAML provider](MANAGED_DOMAINS.md). A successful provider test alone leaves
+other configured sign-in methods available.
+
 ## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
 | GoTrue does not start after enabling SAML | Check the private key's Base64 and PKCS#1 DER format and GoTrue startup errors. |
 | Metadata URL returns HTML, 404, or a proxy error | Check `API_EXTERNAL_URL`, the public hostname, and the `/gotrue/` route. |
+| **Test in Browser** doesn’t return to Admin | If GoTrue restricts redirects, include `https://your-domain/console/sso-callback` in `GOTRUE_URI_ALLOW_LIST`. Keep Entra’s reply URL at `https://your-domain/gotrue/sso/saml/acs`. |
 | Entra rejects the reply URL or audience | Match Entra's ACS and Entity ID to AppFlowy's public URLs exactly, including `/gotrue`. |
 | AppFlowy cannot download Entra metadata | Check outbound HTTPS, DNS, certificate trust, and the application-specific metadata URL. |
+| `saml_idp_already_exists` | Check the existing provider’s Entity ID. Entra applications in the same tenant can share an issuer. Reuse the provider when the issuer matches. |
 | Provider saved but creation/listing fails | Check the separate Cloud response-parser fix above before retrying or recreating a provider. |
 | User is not assigned to the application | Add the user under **Users and groups**; verify the tenant and group-assignment license if needed. |
 | User signs in to an empty account or cannot find the SCIM workspace | Verify coordinated account-linking support and the trusted SCIM connection. Use the safe repair preview for an existing empty duplicate. |
