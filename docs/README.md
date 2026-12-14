@@ -8,6 +8,7 @@ operational limits.
 
 | Task | Guide |
 | --- | --- |
+| See how the services work together and scale Worker replicas | [System architecture](ARCHITECTURE.md) |
 | Plan hardware capacity and growth | [Hardware requirements and sizing](HARDWARE_SIZING.md) |
 | Install or upgrade with Docker Compose | [Docker Compose](docker-compose.md) |
 | Encrypt PostgreSQL and Redis storage in Compose | [PostgreSQL encryption guide](POSTGRES_ENCRYPTION.md) |

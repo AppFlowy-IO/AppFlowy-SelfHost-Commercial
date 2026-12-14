@@ -185,8 +185,9 @@ services during restore. The supplied writer list in
 AI, and [MCP](#ai-apps-mcp); restore stops them and switches each to the restored bucket and Redis
 database. If you add connectors or other services that write to this installation, extend the
 Backup service's `APPFLOWY_BACKUP_COMPOSE_WRITERS` environment setting through a Compose override
-before using restore. Every listed service needs a container, and a running application writer
-that is missing from the list stops restore.
+before using restore. Restore requires exactly one container per listed service. If you
+[scaled Worker horizontally](ARCHITECTURE.md#scale-workers-horizontally), return to one
+Worker before restoring. A running application writer missing from the list stops restore.
 
 Use the Backup image published with your Cloud release. The
 [release-image workflow](RELEASE_IMAGES.md) proposes its exact version and digest when
