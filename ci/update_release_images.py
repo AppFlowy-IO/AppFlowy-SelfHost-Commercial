@@ -46,7 +46,7 @@ MCP_COPIES = (
     ('helm/appflowy-cloud/templates/appflowy-mcp/service.yaml', 'the whole file', None),
     ('helm/appflowy-cloud/templates/observability/servicemonitor-appflowy-mcp.yaml', 'the whole file', None),
     ('helm/appflowy-cloud/values.yaml', '`appflowy-mcp` and `ingress.mcp`', None),
-    ('docker-compose.yml', 'the `appflowy_mcp` environment', None),
+    ('docker-compose.yml', 'the MCP settings for `appflowy_cloud`, `ai` and `appflowy_mcp`', None),
     ('deploy.env', 'the MCP section', None),
     ('docs/docker-compose.md', 'the MCP route table and settings',
      "the MCP locations in `nginx/nginx.conf` and `deploy.env`'s MCP section"),

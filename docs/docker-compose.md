@@ -17,6 +17,12 @@ raw environment files for persistent restore selections, which require Compose 2
 Older plugins can reject the base file even while Backup is disabled. The CI tooling checks this
 minimum before rendering any deployment.
 
+`APPFLOWY_OUTBOUND_OFF` defaults to `false` for ordinary online activation. A signed
+`outbound_off` license blocks Billing and automatic external requests when installed.
+[Interactive MCP connections](OUTBOUND_CONNECTIONS.md#mcp-client-metadata) can still fetch publisher metadata unless the deployment switch is on.
+Set `APPFLOWY_OUTBOUND_OFF=true` before first boot to isolate the deployment during setup too.
+See the [network and upgrade instructions](OUTBOUND_CONNECTIONS.md#choose-the-network-before-starting).
+
 Edit `.env` to set your domain, HTTPS/WebSocket schemes, credentials, and optional email or AI settings. Replace the example passwords and JWT secret before exposing the deployment publicly. Compose [loads the root `.env` automatically](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/), and Git ignores this file.
 
 Compose uses the public `appflowyinc/appflowy_cloud` and `appflowyinc/appflowy_worker` images. Both provide AMD64 and ARM64 builds, and Docker selects the image architecture for your host automatically.
@@ -601,15 +607,48 @@ Recreate `appflowy_mcp` after changing these `.env` settings (and `appflowy_clou
 email lists); changes made in Admin apply without a restart. Users can always revoke their own
 connections from Settings → MCP.
 
+### Shared spaces in saved chats
+
+AppFlowy AI can list up to 100 shared space names in a saved, workspace-wide chat.
+This read-only tool excludes private spaces and returns only names visible to everyone
+in the chat. The tool becomes available automatically when AI and MCP share a valid
+`APPFLOWY_AI_MCP_CLIENT_SECRET`. Compose supplies the private service address.
+
+**Before upgrading**, check this key in `.env`. An existing key takes effect even if you
+previously turned the tool off. A malformed nonblank key prevents AI and MCP from starting.
+Leave the key blank to run without the tool. [Chat page mentions](SEARCH_CONFIG.md#chat-page-mentions),
+[writing with selected documents](SEARCH_CONFIG.md#writing-with-selected-documents)
+and external MCP clients work without this key.
+
+The Admin MCP switch, license, membership and client policies still apply. If the workspace
+requires approval, its owner must approve `appflowy-ai`. Include that client ID if you use
+`MCP_ALLOWED_CLIENT_IDS`.
+
+1. Load the updated Nginx rules before upgrading. Run
+   `docker compose exec nginx nginx -t` and `docker compose exec nginx nginx -s reload`.
+   If you use a custom proxy, block `/api/mcp/internal/ai/exchange` before the public MCP routes.
+2. Upgrade `appflowy_cloud`, `ai` and `appflowy_mcp` together to a release that supports
+   automatic saved-chat setup. The 0.22.10 images predate this feature. Keep Cloud and MCP on
+   the same Redis database with Redis 6.2 or later.
+3. If you need a new key, generate it with `openssl rand -hex 32`. Save the 64 hex characters
+   as `APPFLOWY_AI_MCP_CLIENT_SECRET` in the root `.env`. Only AI and MCP receive the key.
+   Leave `GOTRUE_JWT_AUD` and `APPFLOWY_MCP_BASE_URL` unchanged.
+4. Run `docker compose config --quiet`, then `docker compose up -d`.
+   In a saved chat with access to the whole workspace, ask for its shared space names.
+   To remove the tool, clear the key and run `docker compose up -d ai appflowy_mcp` again.
+
+AI contacts `http://appflowy_mcp:8002/mcp` directly on the default Compose network.
+Keep this network private. The Swarm Backup overlay disables this tool because it stops MCP.
+
 ### Routes, limits, and custom proxies
 
-The bundled [`docker/nginx/nginx.conf`](../docker/nginx/nginx.conf) sends exactly these paths to
-`mcp-ingress:8002`; everything else keeps its existing service:
+The bundled [Nginx configuration](../docker/nginx/nginx.conf) forwards these public paths
+to `mcp-ingress:8002` and returns 404 for the private exchange.
 
 | Path | Match |
 | --- | --- |
 | `/mcp` | exact (Streamable HTTP; `GET` holds a server-sent event stream open) |
-| `/api/mcp` and everything under it | prefix, ahead of the `/api` location for AppFlowy Cloud |
+| `/api/mcp` and its subpaths except `/api/mcp/internal/ai/exchange` | ahead of the `/api` location for AppFlowy Cloud |
 | `/.well-known/oauth-authorization-server` | exact |
 | `/.well-known/oauth-protected-resource` and its sub-paths | prefix |
 | `/.well-known/mcp.json` | exact |
@@ -656,28 +695,29 @@ connections; include it in your [connection budget](HARDWARE_SIZING.md#connectio
 after Cloud and uses the same database, Redis, object storage, and Search settings. On
 `docker compose stop` or a recreate, open `GET /mcp` streams end at once, and Compose waits up to
 90 seconds (`stop_grace_period`) for tool calls in flight and the audit queue to finish. Upgrade
-Cloud, Worker, Search, and MCP together.
+Cloud, Worker, AI, Search, and MCP together.
 
 ## Search admission
 
-This Compose deployment includes Search and defaults `APPFLOWY_SEARCH_SERVICE_URL` to
-`http://appflowy_search:4002`. When deliberately deploying without Search, explicitly clear the
-value in `.env`:
+Compose passes `APPFLOWY_SEARCH_SERVICE_URL` to Cloud, AI and MCP. If the setting is absent
+from an existing `.env`, all three use `http://appflowy_search:4002`. Use a trusted internal
+address because AI forwards the signed-in user's session for chat page checks, evidence
+and writing searches. These searches work without the saved-chat MCP credential.
+To deploy without Search, explicitly clear the value in `.env`.
 
 ```dotenv
 APPFLOWY_SEARCH_SERVICE_URL=
 ```
 
-Recreate Cloud to apply the updated environment:
+After changing the address, apply the new environment to each service.
 
 ```bash
-docker compose up -d appflowy_cloud
+docker compose up -d appflowy_cloud ai appflowy_mcp
 ```
 
-An absent variable keeps the bundled service default; an explicitly empty or whitespace-only
-value means Search is unconfigured. Cloud records admission for the installation, and Worker,
-MCP, and Search observe it through notifications and a five-second recovery poll. There is no
-Admin enable/disable switch. AI and individual indexing capabilities retain narrower controls.
+An empty or whitespace-only value leaves Search unconfigured. Cloud records admission for
+the installation. Worker, MCP and Search observe it through notifications and a five-second
+recovery poll.
 
 Cloud checks configured Search every 10 seconds. A new installation waits for two consecutive
 healthy checks before accepting indexing work. An enabled installation continues queuing during
@@ -688,9 +728,29 @@ storage and queue retention. The Admin Search overview shows checking, degraded,
 recovering states, the last failure, and the next check. An existing enabled installation keeps
 admission during its first health checks when upgrading to this policy.
 
-Unconfigured Search stops new indexing tasks and pauses consumers after propagation. Restoring
-the service URL and recreating Cloud starts health checks; indexing resumes after two successes.
+Unconfigured Search stops new indexing tasks and pauses consumers after propagation. When you
+restore the URL and recreate the services, Cloud resumes health checks. Indexing resumes after
+two successes.
 Use the same Search configuration on every Cloud replica.
+
+### AI and document search
+
+The pinned 0.22.10 images predate chat page mentions and session-based writing search.
+When moving to a compatible release, upgrade AI and Search together. See
+[Chat page mentions](SEARCH_CONFIG.md#chat-page-mentions) if the chat menu offers only people,
+and [Writing with selected documents](SEARCH_CONFIG.md#writing-with-selected-documents)
+to test whether a writing answer uses page content. AI and Search use `APPFLOWY_WEB_URL`
+to link to pages in the browser.
+
+The [outbound policy](OUTBOUND_CONNECTIONS.md#how-the-switches-work) still applies to AI.
+A saved **Enable AI Features** setting in Admin overrides the AI fallback. Until one is saved,
+Cloud, AI, Worker and Search each read `AI_ENABLED` (default `true`). To turn AI off by
+default while keeping keyword search, set `AI_ENABLED=false` and keep the Search URL
+configured. After changing that fallback on an existing release, recreate the four services.
+
+```bash
+docker compose up -d appflowy_cloud ai appflowy_worker appflowy_search
+```
 
 ### Server compatibility and rollout
 
@@ -698,8 +758,8 @@ The minimum server capability is **URL-derived admission with automatic Search h
 A numbered published server release containing that capability has not yet been qualified for
 this deployment change. These configuration files alone do not add it to an older image. Before
 relying on an empty URL or automatic outage pause/recovery, deploy a matching server release and
-verify the admission states in Admin. Upgrade Cloud, Worker, Search, and MCP together, with Cloud
-migrations completing first; mixed Cloud versions can overwrite the shared admission decision.
+verify the admission states in Admin. Upgrade Cloud, Worker, AI, Search and MCP together. Let
+Cloud finish its migrations first. Mixed Cloud versions can overwrite the admission decision.
 
 Compose and Swarm supply a fixed `APPFLOWY_SEARCH_ENABLED=true` inside Cloud for bootstrap
 compatibility with older images that otherwise disable Search on fresh installations. It is not

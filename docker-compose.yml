@@ -10,7 +10,10 @@ services:
     restart: on-failure
     image: nginx
     networks:
-      default: {}
+      # Only the reverse proxy needs a route to clients outside the deployment.
+      public_ingress: {}
+      default:
+        aliases: ["${FQDN:-localhost}"]
       mcp_proxy: {}
     ports:
       - ${NGINX_PORT:-80}:80   # Disable this if you are using TLS
@@ -156,6 +159,7 @@ services:
         format: raw
     restart: on-failure
     environment:
+      - APPFLOWY_OUTBOUND_OFF=${APPFLOWY_OUTBOUND_OFF:-false}
       - RUST_LOG=${RUST_LOG:-info}
       - APPFLOWY_ENVIRONMENT=production
       - APPFLOWY_DATABASE_URL=${APPFLOWY_DATABASE_URL}
@@ -204,6 +208,7 @@ services:
       # Preserve an explicitly empty URL when Search is deliberately unconfigured.
       - APPFLOWY_SEARCH_SERVICE_URL=${APPFLOWY_SEARCH_SERVICE_URL-http://appflowy_search:4002}
       - APPFLOWY_SEARCH_REQUEST_TIMEOUT_SECS=${APPFLOWY_SEARCH_REQUEST_TIMEOUT_SECS:-10}
+      # Before Admin saves a setting, Cloud, AI, Worker and Search read the same fallback.
       - AI_ENABLED=${AI_ENABLED:-true}
       # SIGNUP_WHITELIST_ENABLED=true requires GOTRUE_DISABLE_SIGNUP=false on
       # the gotrue service. The whitelist is enforced by GoTrue's
@@ -249,7 +254,9 @@ services:
     restart: on-failure
     image: appflowyinc/appflowy_ai:0.22.10@sha256:d72bacc7eed0ecd664b67654e46a1e3d9d07e7365300685a8213593131d99840
     environment:
+      - APPFLOWY_OUTBOUND_OFF=${APPFLOWY_OUTBOUND_OFF:-false}
       - AI_SERVER_PORT=${AI_SERVER_PORT}
+      - AI_ENABLED=${AI_ENABLED:-true}
       - OPENAI_API_KEY=${AI_OPENAI_API_KEY}
       - DEFAULT_AI_MODEL=gpt-4.1-mini # Make sure the model is available in your OpenAI account
       - DEFAULT_AI_COMPLETION_MODEL=gpt-4.1-mini # Make sure the model is available in your OpenAI account
@@ -263,6 +270,12 @@ services:
       - AI_USE_MINIO=${APPFLOWY_S3_USE_MINIO}
       - AI_MINIO_URL=${APPFLOWY_S3_MINIO_URL}
       - AI_APPFLOWY_HOST=${APPFLOWY_BASE_URL}
+      - APPFLOWY_WEB_URL=${APPFLOWY_WEB_URL:-${APPFLOWY_BASE_URL}}
+      # Chat and writing send the user's session only to this trusted Search service.
+      - APPFLOWY_SEARCH_SERVICE_URL=${APPFLOWY_SEARCH_SERVICE_URL-http://appflowy_search:4002}
+      # Use the default service network for both the exchange and tool calls.
+      - APPFLOWY_AI_MCP_URL=http://appflowy_mcp:8002/mcp
+      - APPFLOWY_AI_MCP_CLIENT_SECRET=${APPFLOWY_AI_MCP_CLIENT_SECRET:-}
       - APPFLOWY_GOTRUE_JWT_SECRET=${GOTRUE_JWT_SECRET}
     healthcheck:
       test: [ "CMD", "curl", "-f", "http://localhost:5001/health" ]
@@ -286,9 +299,11 @@ services:
     restart: on-failure
     image: appflowyinc/appflowy_worker:0.22.10@sha256:40cae25657e8083f2ed48bdfae55e5658650e1a54c4d44ae65339b408d8038e3
     environment:
+      - APPFLOWY_OUTBOUND_OFF=${APPFLOWY_OUTBOUND_OFF:-false}
       - RUST_LOG=${RUST_LOG:-info}
       - APPFLOWY_ENVIRONMENT=production
       - APPFLOWY_WORKER_ENVIRONMENT=production
+      - AI_ENABLED=${AI_ENABLED:-true}
       - APPFLOWY_WORKER_DATABASE_URL=${APPFLOWY_WORKER_DATABASE_URL}
       - APPFLOWY_WORKER_DATABASE_NAME=${APPFLOWY_WORKER_DATABASE_NAME}
       - APPFLOWY_WORKER_IMPORT_TICK_INTERVAL=30
@@ -319,10 +334,13 @@ services:
     restart: on-failure
     image: appflowyinc/appflowy_search:0.22.10@sha256:ef0fe213f3455bb5b0c2681e700b284eb770b2eb9bd2e87bb78cfb492505b4ab
     environment:
+      - APPFLOWY_OUTBOUND_OFF=${APPFLOWY_OUTBOUND_OFF:-false}
       - RUST_LOG=${RUST_LOG:-info}
       - APPFLOWY_SEARCH_HOST=${APPFLOWY_SEARCH_HOST:-[::]}
       - APPFLOWY_SEARCH_PORT=${APPFLOWY_SEARCH_PORT:-4002}
       - APPFLOWY_SEARCH_DATABASE_URL=${APPFLOWY_DATABASE_URL}
+      - AI_ENABLED=${AI_ENABLED:-true}
+      - APPFLOWY_WEB_URL=${APPFLOWY_WEB_URL:-${APPFLOWY_BASE_URL}}
       - AI_OPENAI_API_KEY=${AI_OPENAI_API_KEY}
       - AZURE_OPENAI_API_KEY=${AZURE_OPENAI_API_KEY:-}
       - AZURE_OPENAI_ENDPOINT=${AZURE_OPENAI_ENDPOINT:-}
@@ -383,9 +401,11 @@ services:
         aliases: [mcp-ingress]
     image: appflowyinc/appflowy_mcp:${APPFLOWY_MCP_VERSION:-0.22.10@sha256:866676276cd1e06b4b32605f38f5f15fa595fa6353cf5387247562364aa5f515}
     environment:
+      - APPFLOWY_OUTBOUND_OFF=${APPFLOWY_OUTBOUND_OFF:-false}
       - RUST_LOG=${RUST_LOG:-info}
       - APPFLOWY_APPLICATION_HOST=[::]
       - APPFLOWY_APPLICATION_PORT=8002
+      - APPFLOWY_AI_MCP_CLIENT_SECRET=${APPFLOWY_AI_MCP_CLIENT_SECRET:-}
       # Public origin without /mcp, and the OAuth issuer. When blank, MCP falls back to
       # APPFLOWY_BASE_URL, the same-domain default, for its own origin; Cloud does not, and then
       # advertises no MCP to Web and Desktop.
@@ -516,6 +536,9 @@ services:
       # it has loaded the MCP policy.
       - APPFLOWY_MCP_BASE_URL=${APPFLOWY_MCP_BASE_URL-${APPFLOWY_BASE_URL}}
 networks:
+  default:
+    internal: ${APPFLOWY_OUTBOUND_OFF:-false}
+  public_ingress: {}
   mcp_proxy:
     internal: true
     ipam:

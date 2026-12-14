@@ -36,9 +36,8 @@
 -}}
 {{- $service := include "appflowy.mcp.fullname" . -}}
 {{- $port := index .Values "appflowy-mcp" "service" "port" -}}
-# MCP on the main host: exactly /mcp, the two root discovery documents and OpenAI's
-# domain-verification challenge, and /api/mcp and protected-resource metadata with everything
-# under them. Everything else keeps the primary Ingress. Once any Ingress of a host uses use-regex or rewrite-target (the GoTrue and MinIO ones
+# Route the MCP transport, public APIs, discovery and OpenAI verification to MCP.
+# Once any Ingress of a host uses use-regex or rewrite-target (the GoTrue and MinIO ones
 # do), ingress-nginx matches every path of that host as a case-insensitive regex prefix, `~*
 # "^<path>"`, whatever its pathType: an Exact /mcp would also take /mcpx and /mcp/x, such as a
 # published site's namespace. The paths are therefore anchored regexes, and use-regex is set here
@@ -75,7 +74,8 @@ spec:
                 port:
                   number: {{ $port }}
           # OAuth, client, member and owner APIs, plus the legacy /api/mcp transport.
-          - path: /api/mcp(/|$)
+          # Keep the private AI exchange outside the public MCP route.
+          - path: /api/mcp(/?$|/(authorize|register|clients|token|revoke|sse|me|admin)(/|$))
             pathType: ImplementationSpecific
             backend:
               service:

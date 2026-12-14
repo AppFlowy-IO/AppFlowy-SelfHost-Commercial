@@ -232,13 +232,16 @@ class McpChartTests(unittest.TestCase):
         paths = self.mcp_ingress(self.render())['spec']['rules'][0]['http']['paths']
         self.assertEqual([(path['path'], path['pathType']) for path in paths], [
             ('/mcp$', 'ImplementationSpecific'),
-            ('/api/mcp(/|$)', 'ImplementationSpecific'),
+            ('/api/mcp(/?$|/(authorize|register|clients|token|revoke|sse|me|admin)(/|$))', 'ImplementationSpecific'),
             ('/[.]well-known/oauth-authorization-server$', 'ImplementationSpecific'),
             ('/[.]well-known/oauth-protected-resource(/|$)', 'ImplementationSpecific'),
             ('/[.]well-known/mcp[.]json$', 'ImplementationSpecific'),
             ('/[.]well-known/openai-apps-challenge$', 'ImplementationSpecific'),
         ])
-        for neighbor in ('/xwell-known/mcp.json', '/.well-known/mcpXjson', '/.well-known/mcp.json/more'):
+        for public in ('/api/mcp', '/api/mcp/', '/api/mcp/clients', '/api/mcp/token', '/api/mcp/me/connections'):
+            self.assertTrue(any(re.match(path['path'], public, re.I) for path in paths), public)
+        for neighbor in ('/api/mcp/internal/ai/exchange', '/api/mcpx', '/api/mcp/clients-extra',
+                         '/xwell-known/mcp.json', '/.well-known/mcpXjson', '/.well-known/mcp.json/more'):
             self.assertFalse(any(re.match(path['path'], neighbor, re.I) for path in paths), neighbor)
         self.assertEqual({path['backend']['service']['port']['number'] for path in paths}, {8002})
 
