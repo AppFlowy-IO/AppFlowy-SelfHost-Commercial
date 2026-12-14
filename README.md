@@ -6,7 +6,7 @@ To get started, follow our comprehensive [Step-by-Step Self-Hosting Deployment G
 
 We also provide a series of [self-hosting video tutorials on YouTube](https://www.youtube.com/playlist?list=PLqKX5matmbL6CYkAzzF0T_ecoV6JXe_Xv) covering deployment, configuration, and administration.
 
-Check out our [release notes](#Release-Notes) for the latest updates, improvements, and fixes.
+Check out our [release notes](#release-notes) for the latest updates, improvements, and fixes.
 
 For how component versions are selected and proposed for deployment releases, see
 [Release image updates](docs/RELEASE_IMAGES.md).
@@ -45,6 +45,10 @@ preflights itself, that edge's `Access-Control-Allow-Headers` must include `X-Re
 lets Web retry a file whose upload is still finishing. Otherwise the browser drops those requests.
 
 ## Deployment Options
+
+Ordinary online activation is available by default. A signed [offline license](docs/LICENSE_QA.md#5-can-i-activate-a-license-without-internet-access)
+stops AppFlowy’s optional external requests when installed. For isolation from first boot, review
+[network settings](docs/OUTBOUND_CONNECTIONS.md#choose-the-network-before-starting).
 
 AppFlowy's production services are powered by our **commercial AppFlowy Cloud codebase**, which is actively developed and maintained by the AppFlowy team.
 

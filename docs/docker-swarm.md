@@ -2,6 +2,10 @@
 
 [Documentation](README.md)
 
+The stack supports online activation by default. For [network isolation](OUTBOUND_CONNECTIONS.md#choose-the-network-before-starting)
+from first boot, set `APPFLOWY_OUTBOUND_OFF=true` in `docker-swarm/.local/swarm.env`.
+Changing network isolation requires recreating the overlay while preserving the data volumes.
+
 Run a fresh AppFlowy installation on a local, single-node Docker Swarm using Docker commands directly. You need a running Docker Desktop or Docker Engine and a shell; no Python, extra packages, or setup script is required. Run these commands from the repository root.
 
 The [Swarm stack](../docker-swarm/docker-stack.yml) preserves the 12 application services from the root [docker-compose.yml](../docker-compose.yml). This walkthrough starts 11 services, leaving optional AI at zero replicas.

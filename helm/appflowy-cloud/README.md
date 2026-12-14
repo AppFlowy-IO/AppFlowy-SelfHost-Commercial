@@ -2,6 +2,15 @@
 
 This chart bundles the AppFlowy Cloud services (API, auth, web, admin, worker, search, AI and MCP for AI apps) with PostgreSQL, Redis and MinIO. Configure credentials and TLS before a public deployment. The repository's deployment CI installs the chart in a disposable kind cluster using [ci/helm-values.yaml](../../ci/helm-values.yaml), then exercises the same application tests as Compose and Swarm.
 
+`global.outboundOff` defaults to `false` for ordinary online activation. A signed
+`outbound_off` license blocks Billing and automatic external requests. With MCP enabled,
+[interactive connections](../../docs/OUTBOUND_CONNECTIONS.md#mcp-client-metadata) can still
+fetch app metadata. To isolate pods
+from first boot, set `global.outboundOff: true` and use an egress-enforcing network plugin.
+Check the
+[network requirements](../../docs/OUTBOUND_CONNECTIONS.md#choose-the-network-before-starting)
+for third-party dependencies and existing network policies.
+
 ## What is deployed
 
 - AppFlowy Cloud API (main backend)
@@ -404,7 +413,7 @@ The Helm chart defaults to MinIO so AppFlowy can store uploads. Update the `glob
 - `endpoint`/`region`/`bucket`/`accessKey`/`secretKey`: match the target S3 storage.
 - `presignedUrlEndpoint`: when AppFlowy generates presigned URLs, it signs them for the endpoint it talks to (usually internal hostnames). Set this to the public URL that clients can reach (often the nginx ingress you expose at `https://<domain>`). When present, AppFlowy rewrites the generated URL to swap out the internal host for the public one, keeping the original signature intact.
 
-For a PowerScale-specific example, see [`doc/DELL_POWERSCALE_S3.md`](../../doc/DELL_POWERSCALE_S3.md).
+Check [S3 storage and network requirements](../../docs/S3_CONFIG.md) before switching to an external endpoint.
 
 ## Useful kubectl/helm/minikube commands
 

@@ -17,6 +17,12 @@ raw environment files for persistent restore selections, which require Compose 2
 Older plugins can reject the base file even while Backup is disabled. The CI tooling checks this
 minimum before rendering any deployment.
 
+`APPFLOWY_OUTBOUND_OFF` defaults to `false` for ordinary online activation. A signed
+`outbound_off` license blocks Billing and automatic external requests when installed.
+[Interactive MCP connections](OUTBOUND_CONNECTIONS.md#mcp-client-metadata) can still fetch publisher metadata unless the deployment switch is on.
+Set `APPFLOWY_OUTBOUND_OFF=true` before first boot to isolate the deployment during setup too.
+See the [network and upgrade instructions](OUTBOUND_CONNECTIONS.md#choose-the-network-before-starting).
+
 Edit `.env` to set your domain, HTTPS/WebSocket schemes, credentials, and optional email or AI settings. Replace the example passwords and JWT secret before exposing the deployment publicly. Compose [loads the root `.env` automatically](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/), and Git ignores this file.
 
 Compose uses the public `appflowyinc/appflowy_cloud` and `appflowyinc/appflowy_worker` images. Both provide AMD64 and ARM64 builds, and Docker selects the image architecture for your host automatically.
@@ -728,7 +734,8 @@ and [Writing with selected documents](SEARCH_CONFIG.md#writing-with-selected-doc
 to test whether a writing answer uses page content. AI and Search use `APPFLOWY_WEB_URL`
 to link to pages in the browser.
 
-A saved **Enable AI Features** setting in Admin takes precedence. Until one is saved,
+The [outbound policy](OUTBOUND_CONNECTIONS.md#how-the-switches-work) still applies to AI.
+A saved **Enable AI Features** setting in Admin overrides the AI fallback. Until one is saved,
 Cloud, AI, Worker and Search each read `AI_ENABLED` (default `true`). To turn AI off by
 default while keeping keyword search, set `AI_ENABLED=false` and keep the Search URL
 configured. After changing that fallback on an existing release, recreate the four services.
