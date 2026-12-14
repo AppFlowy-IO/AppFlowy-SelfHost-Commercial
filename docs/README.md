@@ -10,6 +10,7 @@ operational limits.
 | --- | --- |
 | Plan hardware capacity and growth | [Hardware requirements and sizing](HARDWARE_SIZING.md) |
 | Install or upgrade with Docker Compose | [Docker Compose](docker-compose.md) |
+| Encrypt PostgreSQL and Redis storage in Compose | [PostgreSQL encryption guide](POSTGRES_ENCRYPTION.md) |
 | Deploy with Docker Swarm | [Docker Swarm](docker-swarm.md) |
 | Deploy to Kubernetes | [Helm chart](../helm/appflowy-cloud/README.md) |
 | Store files in MinIO, AWS S3 (with keys or an IAM role), or another S3 service | [S3 storage](S3_CONFIG.md) |
