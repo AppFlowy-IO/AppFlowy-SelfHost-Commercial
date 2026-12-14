@@ -1,0 +1,19 @@
+# Optional Linux host storage. The operator provisions and verifies encryption.
+# Use subdirectories that exist only on the mounted disk. Creating them automatically
+# could start a fresh database on the root disk if the mount is missing at boot.
+services:
+  postgres:
+    volumes:
+      - type: bind
+        source: ${APPFLOWY_DATABASE_STORAGE_ROOT:?Set the mounted database storage path}/postgres
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+
+  redis:
+    volumes:
+      - type: bind
+        source: ${APPFLOWY_DATABASE_STORAGE_ROOT:?Set the mounted database storage path}/redis
+        target: /data
+        bind:
+          create_host_path: false
