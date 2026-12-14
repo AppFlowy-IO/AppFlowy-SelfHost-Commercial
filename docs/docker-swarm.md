@@ -42,6 +42,10 @@ GoTrue and MCP share `GOTRUE_JWT_AUD` from `swarm.env`. Keep the audience used b
 installation when reusing its data. The default empty audience requires a compatible commercial
 MCP image. See [GoTrue session audience](docker-compose.md#gotrue-session-audience).
 
+For [shared spaces in saved chats](docker-compose.md#shared-spaces-in-saved-chats), put the
+dedicated `APPFLOWY_AI_MCP_CLIENT_SECRET` in `swarm.env`. AI and MCP use it automatically.
+Check any existing key before upgrading. Leave it blank to run without the tool.
+
 This file will be loaded by the shell. Keep it as trusted shell assignments, quote literal secrets with single quotes (for example, `GOTRUE_ADMIN_PASSWORD='your-password'`), and retain the template's `${...}` references so dependent URLs expand. Never commit this file; `.local/` is ignored by Git. Keep it when reusing the stack's data.
 
 Load it in the current terminal:
@@ -189,7 +193,8 @@ if [ ! -e "$APPFLOWY_SWARM_BACKUP_RUNTIME_DIR/docker-stack.restore.json" ]; then
 fi
 ```
 
-The Backup overlay sets MCP to zero replicas and clears its advertised origin in Cloud and Web.
+The Backup overlay sets MCP to zero replicas, clears its advertised origin in Cloud and Web,
+and clears the saved-chat credential for AI and MCP even when `swarm.env` contains a key.
 Use all four files in place of the deployment command in step 3. Follow the same staged startup,
 omitting `appflowy-swarm_appflowy_mcp=1`.
 

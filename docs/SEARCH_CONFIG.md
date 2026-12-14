@@ -35,8 +35,8 @@ cannot add these features.
 With compatible images, chat checks pages using the sender's session. Keep
 `APPFLOWY_SEARCH_SERVICE_URL` pointed at the trusted internal Search service. Compose
 and Swarm default to `http://appflowy_search:4002` when the setting is absent. An explicit
-blank disables this connection. You can leave the
-[saved-chat MCP tool](docker-compose.md#shared-spaces-in-saved-chats) off.
+blank disables this connection. Page mentions work without the
+[saved-chat MCP credential](docker-compose.md#shared-spaces-in-saved-chats).
 
 To verify, open a saved chat and type `@` followed by the title of a page you can read.
 If the menu shows only people, check these items in order.

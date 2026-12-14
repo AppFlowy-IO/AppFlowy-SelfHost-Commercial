@@ -37,20 +37,16 @@ class McpConfigurationTests(unittest.TestCase):
         return services['appflowy_cloud']['environment'], services['appflowy_mcp']['environment']
 
     def test_saved_chat_tool_uses_the_private_service_and_scopes_its_settings(self):
-        flag = 'APPFLOWY_AI_MCP_ENABLED'
+        removed_flag = 'APPFLOWY_AI_MCP_ENABLED'
         key = 'APPFLOWY_AI_MCP_CLIENT_SECRET'
         url = 'APPFLOWY_AI_MCP_URL'
         for file in COMPOSE_FILES:
-            for enabled in (False, True):
-                with self.subTest(file=file, enabled=enabled):
-                    values = {flag: 'true', key: 'ab' * 32} if enabled else {}
+            for values in ({}, {key: 'ab' * 32}, {removed_flag: 'false', key: 'cd' * 32}, {removed_flag: 'true'}):
+                with self.subTest(file=file, configured=key in values, legacy=values.get(removed_flag)):
                     services = self.compose_services(file, **values)
                     for name, service in services.items():
                         env = service.get('environment') or {}
-                        if name in ('appflowy_cloud', 'ai', 'appflowy_mcp'):
-                            self.assertEqual(env[flag], 'true' if enabled else 'false')
-                        else:
-                            self.assertNotIn(flag, env, name)
+                        self.assertNotIn(removed_flag, env.keys(), name)
                         if name in ('ai', 'appflowy_mcp'):
                             self.assertEqual(env[key], values.get(key, ''), name)
                         else:
@@ -209,8 +205,8 @@ class McpConfigurationTests(unittest.TestCase):
                     swarm = yaml.safe_load(self.render(*native, str(path), *stack))
                     for config in (compose, swarm):
                         services = config['services']
-                        for name in ('appflowy_cloud', 'ai', 'appflowy_mcp'):
-                            self.assertEqual(services[name]['environment']['APPFLOWY_AI_MCP_ENABLED'], 'false')
+                        for name in ('ai', 'appflowy_mcp'):
+                            self.assertEqual(services[name]['environment']['APPFLOWY_AI_MCP_CLIENT_SECRET'], '')
                         for name in ('appflowy_cloud', 'appflowy_mcp', 'appflowy_web'):
                             self.assertEqual(services[name]['environment']['APPFLOWY_MCP_BASE_URL'],
                                              origin if value is None else value, name)
@@ -218,14 +214,18 @@ class McpConfigurationTests(unittest.TestCase):
                         for name in ('appflowy_cloud', 'appflowy_mcp', 'ai', 'appflowy_search'):
                             self.assertEqual(services[name]['environment']['APPFLOWY_WEB_URL'], web, name)
                         self.assertEqual(services['appflowy_mcp']['environment']['APPFLOWY_CORS_ALLOWED_ORIGINS'], web)
-            # Swarm Backup scales MCP down even if the base stack opts in to AI tools.
+            # With MCP scaled to zero the overlay must clear even a populated base credential.
+            key = 'APPFLOWY_AI_MCP_CLIENT_SECRET'
             with path.open('a') as settings:
-                settings.write('APPFLOWY_AI_MCP_ENABLED=true\n')
+                settings.write(key + '=' + 'ab' * 32 + '\n')
+            base = yaml.safe_load(self.render(*native, str(path), *stack))['services']
+            self.assertEqual(base['ai']['environment'][key], 'ab' * 32)
             backup = yaml.safe_load(self.render(*native, str(path), *stack, '-c', 'docker-swarm/docker-stack.backup.yml'))
             services = backup['services']
             self.assertEqual(services['appflowy_mcp']['deploy']['replicas'], 0)
-            for name in ('appflowy_cloud', 'ai', 'appflowy_mcp'):
-                self.assertEqual(services[name]['environment']['APPFLOWY_AI_MCP_ENABLED'], 'false')
+            for name in ('ai', 'appflowy_mcp'):
+                self.assertEqual(services[name]['environment'][key].strip(), '', name)
+            self.assertNotIn(key, services['appflowy_cloud']['environment'].keys())
             for name in ('appflowy_cloud', 'appflowy_web'):
                 self.assertEqual(services[name]['environment']['APPFLOWY_MCP_BASE_URL'].strip(), '')
 

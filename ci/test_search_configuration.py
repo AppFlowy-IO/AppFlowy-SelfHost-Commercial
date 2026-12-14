@@ -57,7 +57,7 @@ class SearchConfigurationTests(unittest.TestCase):
                         search = services['appflowy_search']['environment']
                         self.assertEqual(search['APPFLOWY_KEYWORD_SEARCH_ENABLED'], 'true')
                         # Chat and writing use the caller's session, independently of the MCP tool.
-                        self.assertEqual(services['ai']['environment']['APPFLOWY_AI_MCP_ENABLED'], 'false')
+                        self.assertFalse(services['ai']['environment'].get('APPFLOWY_AI_MCP_CLIENT_SECRET'))
                         for name in ('ai', 'appflowy_search'):
                             settings = services[name]['environment']
                             self.assertNotIn('APPFLOWY_SEARCH_INTERNAL_API_KEY', settings.keys(), name)

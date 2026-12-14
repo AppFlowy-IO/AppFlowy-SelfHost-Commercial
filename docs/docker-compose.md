@@ -609,31 +609,33 @@ connections from Settings → MCP.
 
 ### Shared spaces in saved chats
 
-`APPFLOWY_AI_MCP_ENABLED` lets AppFlowy AI list up to 100 shared space names in a saved,
-workspace-wide chat. It returns only names visible to everyone in the chat and excludes
-private spaces. The tool is read-only and defaults to off, including on upgrades.
-You can leave it off for [chat page mentions](SEARCH_CONFIG.md#chat-page-mentions),
+AppFlowy AI can list up to 100 shared space names in a saved, workspace-wide chat.
+This read-only tool excludes private spaces and returns only names visible to everyone
+in the chat. The tool becomes available automatically when AI and MCP share a valid
+`APPFLOWY_AI_MCP_CLIENT_SECRET`. Compose supplies the private service address.
+
+**Before upgrading**, check this key in `.env`. An existing key takes effect even if you
+previously turned the tool off. A malformed nonblank key prevents AI and MCP from starting.
+Leave the key blank to run without the tool. [Chat page mentions](SEARCH_CONFIG.md#chat-page-mentions),
 [writing with selected documents](SEARCH_CONFIG.md#writing-with-selected-documents)
-and external MCP clients.
+and external MCP clients work without this key.
 
 The Admin MCP switch, license, membership and client policies still apply. If the workspace
 requires approval, its owner must approve `appflowy-ai`. Include that client ID if you use
 `MCP_ALLOWED_CLIENT_IDS`.
 
-1. Use a release with saved-chat support in **all three** images, `appflowy_cloud`, `ai`
-   and `appflowy_mcp`. The 0.22.10 images predate this feature. Keep Cloud and MCP on the
-   same Redis database with Redis 6.2 or later.
-2. On upgrade, load the updated Nginx rules before enabling the tool. Run
+1. Load the updated Nginx rules before upgrading. Run
    `docker compose exec nginx nginx -t` and `docker compose exec nginx nginx -s reload`.
    If you use a custom proxy, block `/api/mcp/internal/ai/exchange` before the public MCP routes.
-3. Generate a dedicated key with `openssl rand -hex 32`. Store the 64 hex characters in
-   `APPFLOWY_AI_MCP_CLIENT_SECRET` in the root `.env` and set `APPFLOWY_AI_MCP_ENABLED=true`.
-   Only AI and MCP receive the key. Both services require a valid key to start with the tool
-   enabled. Leave `GOTRUE_JWT_AUD` and `APPFLOWY_MCP_BASE_URL` unchanged.
+2. Upgrade `appflowy_cloud`, `ai` and `appflowy_mcp` together to a release that supports
+   automatic saved-chat setup. The 0.22.10 images predate this feature. Keep Cloud and MCP on
+   the same Redis database with Redis 6.2 or later.
+3. If you need a new key, generate it with `openssl rand -hex 32`. Save the 64 hex characters
+   as `APPFLOWY_AI_MCP_CLIENT_SECRET` in the root `.env`. Only AI and MCP receive the key.
+   Leave `GOTRUE_JWT_AUD` and `APPFLOWY_MCP_BASE_URL` unchanged.
 4. Run `docker compose config --quiet`, then `docker compose up -d`.
    In a saved chat with access to the whole workspace, ask for its shared space names.
-   To disable the tool, set `APPFLOWY_AI_MCP_ENABLED=false`, clear its key and run
-   `docker compose up -d` again.
+   To remove the tool, clear the key and run `docker compose up -d ai appflowy_mcp` again.
 
 AI contacts `http://appflowy_mcp:8002/mcp` directly on the default Compose network.
 Keep this network private. The Swarm Backup overlay disables this tool because it stops MCP.
@@ -700,7 +702,7 @@ Cloud, Worker, AI, Search, and MCP together.
 Compose passes `APPFLOWY_SEARCH_SERVICE_URL` to Cloud, AI and MCP. If the setting is absent
 from an existing `.env`, all three use `http://appflowy_search:4002`. Use a trusted internal
 address because AI forwards the signed-in user's session for chat page checks, evidence
-and writing searches. The saved-chat MCP switch is independent.
+and writing searches. These searches work without the saved-chat MCP credential.
 To deploy without Search, explicitly clear the value in `.env`.
 
 ```dotenv
