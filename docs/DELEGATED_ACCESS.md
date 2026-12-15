@@ -15,6 +15,7 @@ Every other AppFlowy API rejects this token. Delegated access is off until you c
 
 ## Before you begin
 
+- Check the employee’s [domain policy](MANAGED_DOMAINS.md). If it requires SAML, GoTrue rejects the delegated Entra token exchange with `invalid_grant`. Test affected dashboards before requiring SAML.
 - Run a GoTrue image and an AppFlowy Cloud image that both include delegated access. With an older GoTrue the exchange fails with `unsupported_grant_type`; with an older Cloud the row API answers 401.
 - Serve AppFlowy over HTTPS. Cloud refuses to start with a delegated-access issuer that is not an HTTPS URL. It accepts a loopback HTTP address for a local trial.
 - Add the tenant's OIDC provider in the Admin console, as described in [OIDC](OIDC.md), with the tenant-specific issuer `https://login.microsoftonline.com/<tenant-id>/v2.0`. Note its identifier, which looks like `custom:entra`.

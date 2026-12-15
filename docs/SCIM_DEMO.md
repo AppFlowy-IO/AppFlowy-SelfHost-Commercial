@@ -165,7 +165,14 @@ https://github.com/user-attachments/assets/ecb9114b-9c77-43d7-beb7-e6d3df202685
 
 ## Sign in with Microsoft
 
-SCIM creates accounts and manages memberships. To let people use their Microsoft credentials, set up a separate sign-in app using OpenID Connect (OIDC). SCIM never copies passwords.
+SCIM creates accounts and manages memberships. It never copies passwords.
+The sign-in videos use a separate Microsoft app with OpenID Connect (OIDC).
+
+**If your company requires SAML**, skip the OIDC steps below. [Set up Entra SAML](Entra_ID_SAML.md),
+[link the provisioned accounts](SCIM_SAML_ACCOUNT_LINKING.md) and test sign-in before
+[requiring SAML for the domain](MANAGED_DOMAINS.md). Continue with
+[the two test users](#test-two-different-people), using your SAML application
+for sign-in.
 
 ### Register the sign-in app in Entra
 
@@ -203,11 +210,11 @@ Create two more test accounts and groups. Add each person directly to their grou
 | Robin | Walkthrough HR Only | HR only |
 
 1. In each provisioning app, select [Provision on demand](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/provision-on-demand), choose the new group and its member, then select **Provision**. Wait for the group to show **Synced** with one eligible member in Admin.
-2. Open AppFlowy Web in a separate browser profile. Select **Continue with Microsoft Entra Walkthrough** under **More options** if needed. Sign in as Avery. Open the workspace menu at the upper left.
+2. Open AppFlowy Web in a separate browser profile. Choose **Continue with Microsoft Entra Walkthrough** (under **More options** if needed) for the OIDC demo, or **Continue with SSO** for SAML. Sign in as Avery. Open the workspace menu at the upper left.
 
 <a href="assets/scim-demo-walkthrough/web-sign-in.png"><img src="assets/scim-demo-walkthrough/web-sign-in.png" width="340" alt="AppFlowy Web sign-in form showing Continue with Microsoft Entra Walkthrough below the email and password options"></a>
 
-**Avery can choose Shared and Executive.** The video ends with **My Workspace** selected. That’s Avery’s personal workspace.
+**Avery can choose Shared and Executive.** The video ends with **My Workspace** selected. That’s Avery’s personal workspace. If the domain already restricts workspace creation when a new employee joins, AppFlowy skips creating this personal workspace.
 
 https://github.com/user-attachments/assets/c1d4b2f1-fff7-493a-8d38-288da7a56035
 
@@ -713,7 +720,7 @@ Existing sessions can no longer refresh and old recovery links stop working. Acc
 | Can I… | What to expect |
 | --- | --- |
 | Give one group View, another Edit and everyone else No access in one Custom space? | Ordinary Space members share one permission level. In [step 4](#4-set-space-access), other workspace Members can view. In [step 7](#give-each-group-its-own-space), other Members have no access through the space settings. |
-| Let only selected groups create spaces or workspaces? | The tested clients don’t offer group-specific creation controls. Editing a document is a separate permission. |
+| Let only selected groups create spaces or workspaces? | Group-specific creation rules are unavailable. [Managed domains](MANAGED_DOMAINS.md) can restrict new workspaces to instance administrators for a verified email domain. This leaves space creation inside a workspace unchanged. |
 | Give Admin edit access to every space? | Check each space. New Custom spaces give current workspace Owners explicit Space Owner access. Later promotions and demotions leave those grants unchanged. Workspace Owners have no automatic access to Private spaces. |
 | Block access by removing someone from a group? | The person loses that group’s access when the removal syncs. Another group or direct share can still grant access. |
 | Change any user’s sign-in email? | [Step 9](#9-change-a-sign-in-email) requires an authorized connection and a stable ID. Protected administrators, primary owners of managed workspaces and accounts with independent sign-in identities are excluded. |

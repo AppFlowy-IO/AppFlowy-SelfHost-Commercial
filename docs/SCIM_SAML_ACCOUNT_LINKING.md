@@ -2,13 +2,17 @@
 
 [Documentation](README.md) / [Authentication](AUTHENTICATION.md) / [SCIM setup](SCIM.md)
 
-SCIM creates the account and workspace access. SAML signs that person in to the
-same account, so their existing workspaces, documents, and permissions remain available.
+SCIM creates the account and grants workspace access. Linking a trusted SAML
+provider lets the employee sign in to that account and keep their existing
+documents and permissions. Set up linking **before the first SAML test**.
 
-**Availability:** this feature is unreleased. It requires matching AppFlowy Cloud,
-GoTrue, and Admin Frontend builds that include SCIM–SAML account linking. Existing
-released images retain the older behavior unless their release notes explicitly
-include this feature. Upgrade all three components before enabling it.
+To require SAML for an entire email domain, [set a domain policy](MANAGED_DOMAINS.md)
+after testing the link. The policy controls how people sign in. It cannot
+merge accounts or give someone access to a workspace.
+
+Check that Cloud, GoTrue and Admin all support SCIM–SAML account linking.
+Upgrade all three before enabling it. Older builds may create a separate
+account even when the email addresses match.
 
 Also upgrade the Backup service before exporting this schema: older Backup
 builds reject its new authentication tables. Full backups retain the trust and
@@ -36,14 +40,14 @@ authentication account. It issues the session for that account's original UUID.
 Later sign-ins use the saved binding. SAML does not recreate workspace membership,
 change a workspace role, restore a removed share, or lift an administrator's ban.
 
-The linked provider requires SCIM provisioning before first sign-in. Unknown,
-incomplete, ambiguous, or ineligible accounts are refused instead of creating a
-second account. Once enabled, the SCIM requirement stays enabled: disabling a
-connection does not turn unrestricted just-in-time account creation back on.
+Once linked, that provider requires an eligible SCIM account. Disabling the
+connection or unlinking the provider leaves automatic account creation disabled.
+Check eligibility before [requiring SAML for a domain](MANAGED_DOMAINS.md).
 
-SCIM remains responsible for offboarding. Removing access to one workspace leaves
-other valid workspace memberships intact. An account with no remaining workspace
-access follows the normal SCIM ban and reactivation rules.
+A workspace **Owner** can use linked SAML. The **primary owner** cannot use
+that workspace as the basis for a linked sign-in. If they need the same
+provider, provision them through it in another workspace. Adding a second
+connection to the original workspace won’t help.
 
 ## Set up the trusted connection
 

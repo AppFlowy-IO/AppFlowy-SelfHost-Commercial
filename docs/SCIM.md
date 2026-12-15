@@ -266,11 +266,11 @@ provisioning. See [Microsoft's compatibility guidance](https://learn.microsoft.c
 
 ## Sign-in for provisioned users
 
-SCIM does not authenticate. A provisioned user signs in with the same email address through a configured method:
+SCIM creates accounts and manages workspace access. Employees sign in separately.
 
-- **OIDC / OAuth** and **LDAP** resolve the account by email, so the user lands in the SCIM workspace with the provisioned role and no additional seat is consumed.
-- **SAML** can use the original SCIM account through opt-in [SCIM–SAML account linking](SCIM_SAML_ACCOUNT_LINKING.md). An administrator selects the trusted provider on the SCIM connection; the first eligible sign-in matches within that connection, then saves the provider and subject against the original account. This feature is unreleased and requires coordinated Cloud, GoTrue, and Admin Frontend upgrades. Older images and unlinked providers retain separate-provider accounts. Do not rely on the same email alone to join them or delete a provisioned account to fix a duplicate.
-- **Continue with email** is always offered on the sign-in page as well, and provisioned accounts can use it.
+- For **SAML**, [link the SCIM connection to a trusted provider](SCIM_SAML_ACCOUNT_LINKING.md) before the first test. An email match alone can create a separate account. If that has happened, check the repair preview before changing either account.
+- For **OIDC / OAuth** or **LDAP**, check that the [account matching requirements](AUTHENTICATION.md#notes-that-apply-to-every-method) are met. Email sign-in is available by default.
+- When a [managed domain](MANAGED_DOMAINS.md) requires SAML, employees must use the selected provider. This rule applies across workspaces, regardless of which connection provisioned the account.
 
 ## Supported SCIM 2.0 surface
 
@@ -295,7 +295,7 @@ Use the **Actions** menu on the **SCIM Connections** table.
 
 - **Disable / Enable** pauses or resumes incoming provisioning. While disabled, the IdP receives `401`; disabling alone does not revoke existing users' access. Reconciliation of previously accepted changes continues. Disable a connection only before the IdP holds the token or during planned maintenance, because Entra and Okta record the `401` responses as credential failures.
 - **Edit connection** changes the label, default role, group mappings, or managed-user policies. Role changes are applied to existing users automatically. Enabling workspace name sync queues existing users; disabling it retains their current name overrides and stops future directory writes.
-- **SAML identity linking** (unreleased) connects the directory to a trusted SAML provider and offers a preview before repairing an eligible empty duplicate. It preserves the canonical account and grants no new permissions. See [setup and upgrade requirements](SCIM_SAML_ACCOUNT_LINKING.md).
+- **SAML identity linking** connects the directory to a trusted SAML provider and offers a preview before repairing an eligible empty duplicate. It preserves the canonical account and grants no new permissions. See [setup and upgrade requirements](SCIM_SAML_ACCOUNT_LINKING.md).
 - **Rotate token** issues a new token and shows it once. The old token stops working immediately, so update the IdP straight away. In Authentik, update the existing provider's token rather than recreating the provider; a recreated provider forgets its remote IDs and attempts to create duplicates.
 - **Delete connection** succeeds only after the IdP has deleted every SCIM user and group for the connection and the background role reconciliation for it has finished. Deactivating users is not sufficient. A successful deletion permanently revokes the token.
 

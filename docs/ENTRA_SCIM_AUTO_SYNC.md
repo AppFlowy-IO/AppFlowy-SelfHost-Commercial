@@ -7,11 +7,9 @@ membership, directory groups, and their downstream permissions. Sign-in through
 OIDC or [Entra SAML](Entra_ID_SAML.md) is configured separately. For an on-premises Windows AD source, start
 with [the AD connector guide](AD_SCIM_AUTO_SYNC.md) and validate that import stage.
 
-If users will sign in through Entra SAML after provisioning, also configure
-[SCIM–SAML account linking](SCIM_SAML_ACCOUNT_LINKING.md). That unreleased feature
-requires coordinated component upgrades and explicit trust between the SCIM
-connection and SAML provider. The screenshots in this guide demonstrate SCIM
-delivery; they do not demonstrate the new account-linking or repair workflow.
+For Entra SAML, [link the SCIM connection to the trusted SAML provider](SCIM_SAML_ACCOUNT_LINKING.md)
+before the first sign-in. Check that the employee opens the expected workspace
+before [requiring SAML for the email domain](MANAGED_DOMAINS.md).
 
 ## In this guide
 

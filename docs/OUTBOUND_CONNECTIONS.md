@@ -40,6 +40,10 @@ The following controls apply only when the deployment and the installed license 
 
 ## Features that contact other hosts
 
+When an administrator selects **Verify domain** in [Managed domains](MANAGED_DOMAINS.md),
+Cloud asks its configured DNS resolver for a TXT record under `_appflowy-verify`.
+On isolated networks, confirm that the resolver can see this record.
+
 | Feature | What starts a connection? | Where does it go? | Connected-mode default and control |
 | --- | --- | --- | --- |
 | Desktop updates | A desktop app checks for an update, or an administrator opens Admin → Desktop updates. The request needs no sign-in. Cloud reuses a successful answer for 15 minutes. | `api.github.com`. If the release has an update manifest, also `github.com` and its download host, such as `release-assets.githubusercontent.com`. The app downloads installers itself. | **Off.** **Admin → Desktop updates → Enable auto update** turns lookups on. While it is off, Cloud contacts no GitHub host and still tells older desktops when they must upgrade. |
