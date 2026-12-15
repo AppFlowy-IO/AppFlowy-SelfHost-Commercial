@@ -56,6 +56,122 @@ usage can take up to five minutes to become visible.
 The same behavior applies to external Redis. AppFlowy honors the server's configuration and does
 not change it at runtime.
 
+## Private client access
+
+The default is `off`. This opt-in Compose pilot requires **both** Cloud and MCP images built
+with the self-hosted client policy. Older images can ignore these settings. Update
+`docker-compose.yml` and `docker/backup/source-appflowy_cloud.env` together. The latter
+forwards optional settings to Cloud even when Backup is disabled. Verify image support and
+test the behavior in an isolated staging installation before opening traffic.
+
+To limit bulk reads, configure these values in the private `.env` file. Use your canonical
+HTTPS origin without a path or trailing slash. Supply a dedicated Redis 6.2+ primary with
+`noeviction`, persistence, and a verified TLS certificate. All Cloud replicas must share
+that store. Keep it separate from collaboration, queue and disposable cache Redis.
+
+```dotenv
+APPFLOWY_OFFICIAL_CLIENT_MODE=protect
+APPFLOWY_OFFICIAL_CLIENT_ORIGIN=https://cloud.example.org
+APPFLOWY_OFFICIAL_CLIENT_REDIS_URL=rediss://proof-store.example.org:6379
+APPFLOWY_OFFICIAL_CLIENT_READS_PER_SECOND=20
+```
+
+* `protect` limits selected reads across sessions and blocks decoded collab JSON. Existing
+  clients can still authenticate. For unsigned clients, leave `APPFLOWY_OFFICIAL_CLIENT_KEYS`
+  **unset**. A signed client always needs a registered key. A script with a valid login may
+  still use permitted operations. Collab, page-view and history reads consume one unit each.
+  Collab lists pay by object. Search, folders and selected database reads cost four units,
+  export submissions and PDF job downloads cost twenty. A sustained account budget refills
+  at one quarter of the base rate with one minute of capacity, alongside short login and
+  account limits. Monitor one-minute client decisions and 429 responses during initial sync.
+* `enforce` requires a signed native build configured for this exact origin and a valid
+  grant from an approved enrollment issuer. Manual desktop grants prevent startup.
+  This native-only pilot blocks Web, Admin, external MCP, SCIM and unsigned integrations.
+  Keep out-of-band access to Compose for recovery.
+
+### Optional native client enrollment
+
+You can keep `off` or use `protect` with unsigned clients without an issuer. To enroll
+signed installations, use a compatible independent enrollment image and the bundled
+[docker-compose.client-enrollment.yml](../docker-compose.client-enrollment.yml) overlay.
+This setup needs no hosted Gateway. The issuer authenticates each bearer against your
+own GoTrue endpoint, checks platform evidence and signs a grant bound to this origin,
+login and installation key. Cloud checks the public issuer key locally.
+
+1. Prepare an operator-owned directory outside this checkout containing only enrollment
+   files. Allow UID 65532 to read them and traverse the directory. Restrict access to
+   the signing key and credentials. Mounts are read-only and Compose never creates a
+   missing directory. Use a dedicated P-256 PEM key in `issuer.pem`. Keep it separate
+   from GoTrue, TLS and device keys. Put a single TLS Redis URL in `redis.url`. Use a
+   persistent Redis 6.2+ primary with `noeviction` dedicated to enrollment for this origin.
+   All enrollment replicas must share this state. A loss of Apple assertion counters
+   can block already enrolled devices.
+2. Write `config.json` into that directory using paths under the container's
+   `/run/secrets` mount. Use your HTTPS origin and the full validated GoTrue user URL.
+   For example, an iOS distribution can use the following configuration with Apple's
+   [App Attestation Root CA](https://www.apple.com/certificateauthority/Apple_App_Attestation_Root_CA.pem)
+   in the same directory. Check the distribution's actual App ID prefix and bundle ID.
+   Configure only providers you operate. See the image's enrollment documentation for
+   Google Play and managed desktop broker requirements.
+
+   ```json
+   {
+     "origin": "https://cloud.example.org",
+     "gotrue_user_url": "https://cloud.example.org/gotrue/user",
+     "signing_key_file": "/run/secrets/issuer.pem",
+     "providers": {
+       "ios": {
+         "team_id": "VHB67HRSZG",
+         "bundle_id": "com.appflowy.appflowy.flutter",
+         "root_cert_file": "/run/secrets/Apple_App_Attestation_Root_CA.pem"
+       }
+     }
+   }
+   ```
+
+3. Set both variables in `.env` **before** the derived `COMPOSE_FILE` line.
+   Copy that line from [deploy.env](../deploy.env) when upgrading. Retain any custom
+   overlays. Replace the image placeholder with an approved build pinned by digest.
+
+   ```dotenv
+   APPFLOWY_CLIENT_ENROLLMENT_IMAGE=registry.example.org/client-enrollment@sha256:<digest>
+   APPFLOWY_CLIENT_ENROLLMENT_DIR=/etc/appflowy/client-enrollment
+   ```
+
+4. Run `docker compose config --quiet`. Export the issuer's public registration with
+   `docker compose run --rm --no-deps client_enrollment python registry.py /run/secrets/issuer.pem --expires-at <unix-seconds>`.
+   Use a future expiry and schedule rotation before it. Put the emitted public object
+   in a single-quoted JSON array in `.env`. Do not include a user subject or private
+   coordinates. The following placeholders show the required shape.
+
+   ```dotenv
+   APPFLOWY_OFFICIAL_CLIENT_KEYS='[{"client":"issuer","jwk":{"kty":"EC","crv":"P-256","x":"<x>","y":"<y>"},"expires_at":<unix-seconds>}]'
+   ```
+
+5. Validate again, then recreate Nginx, `client_enrollment`, Cloud and MCP in staging.
+   Test with `protect` before selecting `enforce`. Verify an approved device can sign in,
+   make a private read, renew its grant and reconnect its WebSocket. Under `enforce`
+   check that a bearer-only private read and an external MCP call both fail. Recreate
+   all Cloud and MCP replicas when changing modes. For rotation, preinstall both issuer
+   public keys, switch the private signer, then retire the old registration after
+   outstanding ten-minute grants expire.
+
+Only Nginx and the issuer join the enrollment network. Port 8100 and `GET /health`
+stay private. The proxy forwards only HTTPS POST requests to
+`/.well-known/appflowy-client/v1/challenge` and `/.well-known/appflowy-client/v1/enroll`.
+It caps bodies at 80 KiB and allows two requests per second per source IP with a
+burst of ten. A front proxy must preserve the public Host including any nonstandard
+port and use TLS to Nginx. Avoid putting credentials in URLs or printing the resolved
+Compose configuration. With `APPFLOWY_OUTBOUND_OFF=true`, this network is internal.
+Providers requiring external APIs and externally hosted Redis need separate planning.
+
+For rollback, set the mode to `protect` and recreate Cloud and MCP together. Keep the
+issuer, routes and verification keys in place for installed builds that pin this origin.
+Those clients require enrollment even when the server accepts unsigned requests.
+After migrating those clients, you can return to `off` and remove the optional issuer.
+Stop the issuer before clearing the image variable, then recreate Nginx. Preserve
+the protected Redis state and key files for recovery.
+
 ## Optional services
 
 Backup and server logs are off by default. Each has one setting in `.env`, and you can turn on
@@ -128,7 +244,7 @@ APPFLOWY_BACKUP_PROFILE=
 APPFLOWY_SERVER_LOGS_PROFILE=
 COMPOSE_PROFILES=${APPFLOWY_BACKUP_PROFILE}${APPFLOWY_BACKUP_PROFILE:+${APPFLOWY_SERVER_LOGS_PROFILE:+,}}${APPFLOWY_SERVER_LOGS_PROFILE}
 COMPOSE_PATH_SEPARATOR=:
-COMPOSE_FILE=docker-compose.yml${APPFLOWY_BACKUP_PROFILE:+:docker-compose.backup.yml}
+COMPOSE_FILE=docker-compose.yml${APPFLOWY_BACKUP_PROFILE:+:docker-compose.backup.yml}${APPFLOWY_CLIENT_ENROLLMENT_IMAGE:+:docker-compose.client-enrollment.yml}
 ```
 
 - **Keep the order.** `.env` is read from top to bottom, so a setting placed below

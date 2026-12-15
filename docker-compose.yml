@@ -162,6 +162,9 @@ services:
     restart: on-failure
     environment:
       - APPFLOWY_OUTBOUND_OFF=${APPFLOWY_OUTBOUND_OFF:-false}
+      # Preserve explicit invalid settings for startup validation. Optional Cloud-only
+      # settings are forwarded through source-appflowy_cloud.env when present.
+      - APPFLOWY_OFFICIAL_CLIENT_MODE=${APPFLOWY_OFFICIAL_CLIENT_MODE-off}
       - RUST_LOG=${RUST_LOG:-info}
       - APPFLOWY_ENVIRONMENT=production
       - APPFLOWY_DATABASE_URL=${APPFLOWY_DATABASE_URL}
@@ -404,6 +407,8 @@ services:
     image: appflowyinc/appflowy_mcp:${APPFLOWY_MCP_VERSION:-0.22.10@sha256:866676276cd1e06b4b32605f38f5f15fa595fa6353cf5387247562364aa5f515}
     environment:
       - APPFLOWY_OUTBOUND_OFF=${APPFLOWY_OUTBOUND_OFF:-false}
+      # MCP has an independent listener. It needs only the same mode as Cloud.
+      - APPFLOWY_OFFICIAL_CLIENT_MODE=${APPFLOWY_OFFICIAL_CLIENT_MODE-off}
       - RUST_LOG=${RUST_LOG:-info}
       - APPFLOWY_APPLICATION_HOST=[::]
       - APPFLOWY_APPLICATION_PORT=8002
