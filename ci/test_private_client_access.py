@@ -4,7 +4,20 @@ import re
 import subprocess
 import unittest
 
+from check_client_policy import POLICY, validate
 from images import ROOT, clean_environment
+
+
+ORIGIN = 'https://cloud.example.org:8443'
+PIN = '11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo'
+SIGNED = {
+    'APPFLOWY_BASE_URL': ORIGIN, 'APPFLOWY_OFFICIAL_CLIENT_ORIGIN': ORIGIN,
+    POLICY + 'KEY_FILE': '/etc/appflowy/policy/policy.der', POLICY + 'KEY_ID': 'release.v1',
+    POLICY + 'REVISION': '9007199254740991',
+    'APPFLOWY_WEB_POLICY_KEYS': json.dumps({ORIGIN: {'release.v1': PIN}}),
+}
+ISSUER = {'APPFLOWY_CLIENT_ENROLLMENT_IMAGE': 'example/issuer:test',
+          'APPFLOWY_CLIENT_ENROLLMENT_DIR': '/etc/appflowy/client-enrollment'}
 
 
 class PrivateClientAccessTests(unittest.TestCase):
@@ -38,12 +51,95 @@ class PrivateClientAccessTests(unittest.TestCase):
     def test_default_does_not_provision_security_state(self):
         self.assertEqual(self.policy(), {'MODE': 'off'})
 
+    def test_signed_policy_tracks_mode_and_installed_issuer(self):
+        for mode, issuer, native in (('off', {}, 'false'), ('off', ISSUER, 'false'),
+                                     ('protect', {}, 'false'), ('protect', ISSUER, 'true'),
+                                     ('enforce', ISSUER, 'true')):
+            with self.subTest(mode=mode, issuer=bool(issuer)):
+                services = self.config(APPFLOWY_OFFICIAL_CLIENT_MODE=mode,
+                                       **SIGNED, **issuer)['services']
+                validate(services)
+                cloud = services['appflowy_cloud']
+                env = cloud['environment']
+                self.assertEqual(env[POLICY + 'NATIVE_SIGNING'], native)
+                self.assertEqual(env[POLICY + 'WEB_SESSION'], 'false')
+                self.assertEqual(env[POLICY + 'REVISION'], SIGNED[POLICY + 'REVISION'])
+                self.assertEqual(env[POLICY + 'KEY_FILE'], '/run/secrets/client-policy.der')
+                key, = [m for m in cloud['volumes'] if m['target'] == env[POLICY + 'KEY_FILE']]
+                self.assertEqual(key['source'], SIGNED[POLICY + 'KEY_FILE'])
+                self.assertFalse(key['bind'].get('create_host_path', False))
+                for name, service in services.items():
+                    if name != 'appflowy_cloud':
+                        self.assertNotIn(POLICY, str(service))
+                    if name != 'appflowy_web':
+                        self.assertNotIn(PIN, str(service))
+                self.assertEqual(services['appflowy_web']['environment']['APPFLOWY_WEB_POLICY_KEYS'],
+                                 SIGNED['APPFLOWY_WEB_POLICY_KEYS'])
+
+    def test_incomplete_signed_policy_cannot_render(self):
+        for field in (POLICY + 'KEY_ID', POLICY + 'REVISION', 'APPFLOWY_OFFICIAL_CLIENT_ORIGIN'):
+            self.assertNotEqual(self.render(**{**SIGNED, field: ''}).returncode, 0)
+        self.assertNotEqual(self.render(**SIGNED, APPFLOWY_OFFICIAL_CLIENT_MODE='enforce').returncode, 0)
+
+    def test_preflight_rejects_invalid_policy_and_mismatched_pins(self):
+        for field, value in ((POLICY + 'REVISION', '9007199254740992'), (POLICY + 'REVISION', '0'),
+                             (POLICY + 'KEY_ID', 'invalid id'), ('APPFLOWY_BASE_URL', ORIGIN + '/'),
+                             ('APPFLOWY_WEB_POLICY_KEYS', json.dumps({ORIGIN: {'release.v1': PIN + '='}})),
+                             ('APPFLOWY_WEB_POLICY_KEYS', json.dumps({ORIGIN: {'other': PIN}})),
+                             (POLICY + 'KEY_FILE', '/etc/appflowy/client-enrollment/policy.der')):
+            with self.subTest(field=field), self.assertRaises((KeyError, ValueError)):
+                validate(self.config(**{**SIGNED, **ISSUER, field: value})['services'])
+
+    def test_preflight_matches_web_pin_count_and_rejected_identities(self):
+        services = self.config(**SIGNED)['services']
+        web = services['appflowy_web']['environment']
+        accepted = {f'release.v{i}': PIN for i in range(8)}
+        web['APPFLOWY_WEB_POLICY_KEYS'] = json.dumps({ORIGIN: accepted})
+        validate(services)
+        for bad in ('A' * 43, 'AQ' + 'A' * 41, '9CuBHPRFWVKp_QlOKHBDN08P2IyJv2NqDTs_BFve1r4'):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                web['APPFLOWY_WEB_POLICY_KEYS'] = json.dumps({ORIGIN: {'release.v1': PIN, 'old': bad}})
+                validate(services)
+        web['APPFLOWY_WEB_POLICY_KEYS'] = json.dumps({ORIGIN: {**accepted, 'ninth': PIN}})
+        with self.assertRaises(ValueError):
+            validate(services)
+
+    def test_signing_without_web_pins(self):
+        settings = {k: v for k, v in SIGNED.items() if k != 'APPFLOWY_WEB_POLICY_KEYS'}
+        services = self.config(**settings)['services']
+        validate(services)
+        self.assertIsNone(services['appflowy_web']['environment'].get('APPFLOWY_WEB_POLICY_KEYS'))
+
     def test_cloud_alone_gets_store_and_optional_registry(self):
         settings = dict(MODE='protect', ORIGIN='https://team.example',
                         REDIS_URL='rediss://isolated.example:6379', READS_PER_SECOND='8')
         self.assertEqual(self.policy(**settings), settings)
         settings.update(MODE='enforce', KEYS='[{"client":"issuer","jwk":{"x":"fixture"},"expires_at":2000000000}]')
         self.assertEqual(self.policy(**settings), settings)
+
+    def test_generated_swarm_client_settings_match_base_compose(self):
+        prefix = 'APPFLOWY_OFFICIAL_CLIENT_'
+        protect = {'MODE': 'protect', 'ORIGIN': ORIGIN, 'REDIS_URL': 'rediss://example.invalid:6379',
+                   'READS_PER_SECOND': '8'}
+        for settings in ({}, protect, {**protect, 'MODE': 'enforce', 'KEYS': '[{"client":"issuer"}]'}):
+            with self.subTest(mode=settings.get('MODE', 'off')):
+                env = {**clean_environment(), **{prefix + k: v for k, v in settings.items()},
+                       'APPFLOWY_CORS_ALLOWED_ORIGINS': ORIGIN}
+                rendered = []
+                for file in ('docker-compose.yml', 'docker-swarm/docker-stack.yml'):
+                    result = subprocess.run(
+                        ['docker', 'compose', '--env-file', 'deploy.env', '-f', file,
+                         'config', '--format', 'json'], cwd=ROOT, env=env,
+                        capture_output=True, text=True, timeout=60)
+                    self.assertEqual(result.returncode, 0, 'Cannot render ' + file)
+                    services = json.loads(result.stdout)['services']
+                    # Bare names with no inherited value are absent or null in Compose JSON.
+                    rendered.append({
+                        name: {k: v for k, v in services[name]['environment'].items()
+                               if k.startswith(prefix) and v is not None}
+                        for name in ('appflowy_cloud', 'appflowy_mcp')
+                    })
+                self.assertEqual(*rendered)
 
     def test_invalid_modes_reach_both_service_startup_checks(self):
         for invalid in ('', 'observe', 'enforced'):

@@ -1,0 +1,22 @@
+# Only Cloud can read this file. The Web container receives public pins only.
+services:
+  appflowy_cloud:
+    extends:
+      file: ./docker/client-policy-modes.yml
+      service: "${APPFLOWY_OFFICIAL_CLIENT_MODE-off}${APPFLOWY_CLIENT_ENROLLMENT_IMAGE:+-native}"
+    environment:
+      APPFLOWY_OFFICIAL_CLIENT_ORIGIN: ${APPFLOWY_OFFICIAL_CLIENT_ORIGIN:?Set the public HTTPS API origin}
+      APPFLOWY_OFFICIAL_CLIENT_POLICY_KEY_FILE: /run/secrets/client-policy.der
+      APPFLOWY_OFFICIAL_CLIENT_POLICY_KEY_ID: ${APPFLOWY_OFFICIAL_CLIENT_POLICY_KEY_ID:?Set the policy key ID}
+      APPFLOWY_OFFICIAL_CLIENT_POLICY_REVISION: ${APPFLOWY_OFFICIAL_CLIENT_POLICY_REVISION:?Set a positive policy revision}
+      APPFLOWY_OFFICIAL_CLIENT_POLICY_WEB_SESSION: "false"
+    volumes:
+      - type: bind
+        source: ${APPFLOWY_OFFICIAL_CLIENT_POLICY_KEY_FILE:?Set the absolute path to the Ed25519 DER file}
+        target: /run/secrets/client-policy.der
+        read_only: true
+        bind:
+          create_host_path: false
+  appflowy_web:
+    environment:
+      - APPFLOWY_WEB_POLICY_KEYS

@@ -9,6 +9,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_FILES = (
     'deploy.env', 'docker-compose.yml', 'docker-compose.backup.yml',
+    'docker-compose.client-policy.yml', 'docker/client-policy-modes.yml',
     'docker-compose.client-enrollment.yml', 'docker/nginx/client-enrollment/http-limits.conf',
     'docker/nginx/client-enrollment/server-routes.conf',
     'docker/nginx/nginx.conf', 'docker/nginx/ssl/certificate.crt',

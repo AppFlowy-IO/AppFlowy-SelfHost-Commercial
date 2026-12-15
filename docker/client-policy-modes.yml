@@ -1,0 +1,13 @@
+# Compose extends one entry into Cloud. There is intentionally no enforce
+# entry without an issuer. A signed rollback disables discovery of enrollment
+# even when its service is kept alive for an orderly drain.
+services:
+  "off": &legacy
+    environment:
+      APPFLOWY_OFFICIAL_CLIENT_POLICY_NATIVE_SIGNING: "false"
+  off-native: *legacy
+  protect: *legacy
+  protect-native: &native
+    environment:
+      APPFLOWY_OFFICIAL_CLIENT_POLICY_NATIVE_SIGNING: "true"
+  enforce-native: *native

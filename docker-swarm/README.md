@@ -28,6 +28,27 @@ Nginx keeps the Compose port syntax, which Swarm publishes through its routing m
 
 Redis matches the root Compose configuration: the image's default command, with no explicit AOF settings, named Redis data volume, or health check. The base stack does not guarantee that Redis-backed queues or pending work survive replacement. See [storage and Redis](../docs/docker-compose.md#storage-and-redis).
 
+## Client access scope
+
+The generated base stack carries `APPFLOWY_OFFICIAL_CLIENT_MODE` to Cloud and MCP,
+defaulting to `off`. Only Cloud inherits these optional names from the exported
+environment. Leave unused settings unset. In particular an empty registry can
+prevent Cloud from starting.
+
+- `APPFLOWY_OFFICIAL_CLIENT_ORIGIN`
+- `APPFLOWY_OFFICIAL_CLIENT_REDIS_URL`
+- `APPFLOWY_OFFICIAL_CLIENT_KEYS`
+- `APPFLOWY_OFFICIAL_CLIENT_READS_PER_SECOND`
+
+The generator preserves these names without reading any operator values. Verify
+compatible Cloud and MCP images before enabling restrictions. The native enrollment
+service, Ed25519 signing mount and Web pin distribution are **Compose-only overlays**.
+The generated Swarm stack does not install those services or distribute their keys.
+Keep enforcement disabled until equivalent enrollment, secure file delivery, direct
+ingress checks and client support have been independently provided and tested.
+See [private client access](../docs/docker-compose.md#private-client-access) for
+the Compose workflow.
+
 ## Startup and storage
 
 `docker stack deploy` submits a deployment; it does not establish application readiness or automatically load `.env`. The guide explicitly loads a trusted shell-compatible environment file, deploys the original YAML files once, and waits for each stage: PostgreSQL/Redis/MinIO, GoTrue, Cloud and its migrations, then Worker/Search/MCP/Web/Admin/Nginx. AI is optional. Passing an already interpolated Compose rendering through another interpolation step can change literal dollar signs, including those in Search's health check.

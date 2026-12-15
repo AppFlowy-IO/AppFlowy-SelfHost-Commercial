@@ -89,6 +89,62 @@ APPFLOWY_OFFICIAL_CLIENT_READS_PER_SECOND=20
   This native-only pilot blocks Web, Admin, external MCP, SCIM and unsigned integrations.
   Keep out-of-band access to Compose for recovery.
 
+The optional client policy and enrollment overlays below are Compose-specific.
+See [Swarm client access scope](../docker-swarm/README.md#client-access-scope) for
+the base settings preserved in the generated stack.
+
+### Optional signed server-info
+
+With a compatible Cloud image you can sign the client policy in public
+`GET /api/server-info`. Signing is independent of admission. Unsigned installations
+can keep the existing defaults. For a signed deployment, copy the current derived
+`COMPOSE_FILE` line from [deploy.env](../deploy.env) and retain local overrides.
+Add the following settings **before** that line in the private `.env`. Use your
+canonical HTTPS API origin, including any non-default port and no trailing slash.
+It must match `APPFLOWY_BASE_URL`. Remove any duplicate definitions later in the file.
+
+```dotenv
+APPFLOWY_OFFICIAL_CLIENT_MODE=off
+APPFLOWY_OFFICIAL_CLIENT_ORIGIN=https://cloud.example.org
+APPFLOWY_OFFICIAL_CLIENT_POLICY_KEY_FILE=/etc/appflowy/policy/policy.der
+APPFLOWY_OFFICIAL_CLIENT_POLICY_KEY_ID=release.v1
+APPFLOWY_OFFICIAL_CLIENT_POLICY_REVISION=1
+APPFLOWY_WEB_POLICY_KEYS='{"https://cloud.example.org":{"release.v1":"<public-pin>"}}'
+```
+
+Provide a separate Ed25519 PKCS#8 DER file at that absolute host path. Keep it
+outside this checkout and outside any directory mounted by other services,
+especially enrollment. Only Cloud receives the read-only file. Grant its service
+account read access. Never paste the private key into `.env`. Replace the pin
+placeholder with the unpadded base64url encoding of the **32 raw Ed25519 public key
+bytes**. Do not use PEM or the issuer's P-256 key.
+Use one to eight pins for this origin. Web rejects the legacy server-info
+key, an all-zero value and the Ed25519 identity point.
+Omit `APPFLOWY_WEB_POLICY_KEYS` if Web is not verifying the policy. Supply native
+public pins through the release process.
+Keep key IDs to 1–64 ASCII letters, digits, dots, hyphens or underscores.
+
+The file path activates [the policy overlay](../docker-compose.client-policy.yml).
+Compose derives the native flag from the mode and the enrollment image. It is
+false in `off` even if the issuer remains deployed, optional in `protect` and
+required in `enforce`. Web session support is always false on this direct stack.
+Public pins let Web verify discovery. They do not give Web access to native-only
+enforcement. Keep the separate proof Redis and issuer configuration for active modes.
+
+Run `docker compose config --quiet` and then `python3 ci/check_client_policy.py`
+from the repository root. The preflight inspects the resolved configuration
+privately. It does not read the key, verify live signatures or track previous
+revisions. Recreate Cloud and Web together behind a traffic gate, check every
+replica using pinned clients in staging, then reopen traffic. Check the signed
+origin, flags and revision as well as protected requests.
+
+Track a strictly increasing revision per origin, from 1 through 9007199254740991.
+For rotation, publish both pins to clients before activating a new key ID and
+file at a higher revision. Retire the old pin after old replicas drain. For
+rollback keep signing enabled, choose the earlier behavior and increase the
+revision again. A previously signed response can be stale even when its signature
+is valid. Confirm clients accept the rollback before removing enrollment.
+
 ### Optional native client enrollment
 
 You can keep `off` or use `protect` with unsigned clients without an issuer. To enroll
