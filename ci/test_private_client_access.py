@@ -11,13 +11,15 @@ from images import ROOT, clean_environment
 ORIGIN = 'https://cloud.example.org:8443'
 PIN = '11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo'
 SIGNED = {
-    'APPFLOWY_BASE_URL': ORIGIN, 'APPFLOWY_OFFICIAL_CLIENT_ORIGIN': ORIGIN,
+    'APPFLOWY_BASE_URL': ORIGIN,
     POLICY + 'KEY_FILE': '/etc/appflowy/policy/policy.der', POLICY + 'KEY_ID': 'release.v1',
     POLICY + 'REVISION': '9007199254740991',
     'APPFLOWY_WEB_POLICY_KEYS': json.dumps({ORIGIN: {'release.v1': PIN}}),
 }
-ISSUER = {'APPFLOWY_CLIENT_ENROLLMENT_IMAGE': 'example/issuer:test',
-          'APPFLOWY_CLIENT_ENROLLMENT_DIR': '/etc/appflowy/client-enrollment'}
+ISSUER = {'APPFLOWY_CLIENT_ENROLLMENT_DIR': '/etc/appflowy/client-enrollment',
+          'APPFLOWY_OFFICIAL_CLIENT_KEYS': '[{"client":"issuer"}]'}
+SESSION = {'APPFLOWY_WEB_SESSION_KEY_FILE': '/etc/appflowy/web/key.bin',
+           'APPFLOWY_WEB_URL': 'https://web.example.org:8443'}
 
 
 class PrivateClientAccessTests(unittest.TestCase):
@@ -36,7 +38,7 @@ class PrivateClientAccessTests(unittest.TestCase):
 
     def policy(self, **overrides):
         prefix = 'APPFLOWY_OFFICIAL_CLIENT_'
-        services = self.config(**{prefix + key: value for key, value in overrides.items()})['services']
+        services = self.config(APPFLOWY_BASE_URL=ORIGIN, **{prefix + key: value for key, value in overrides.items()})['services']
         self.assertNotIn('client_enrollment', services)
         policy = {
             name: {key[len(prefix):]: value for key, value in service.get('environment', {}).items()
@@ -49,35 +51,42 @@ class PrivateClientAccessTests(unittest.TestCase):
         return cloud
 
     def test_default_does_not_provision_security_state(self):
-        self.assertEqual(self.policy(), {'MODE': 'off'})
+        self.assertEqual(self.policy(), {'MODE': 'off', 'ORIGIN': ORIGIN})
 
     def test_signed_policy_tracks_mode_and_installed_issuer(self):
-        for mode, issuer, native in (('off', {}, 'false'), ('off', ISSUER, 'false'),
-                                     ('protect', {}, 'false'), ('protect', ISSUER, 'true'),
-                                     ('enforce', ISSUER, 'true')):
-            with self.subTest(mode=mode, issuer=bool(issuer)):
-                services = self.config(APPFLOWY_OFFICIAL_CLIENT_MODE=mode,
-                                       **SIGNED, **issuer)['services']
-                validate(services)
-                cloud = services['appflowy_cloud']
-                env = cloud['environment']
-                self.assertEqual(env[POLICY + 'NATIVE_SIGNING'], native)
-                self.assertEqual(env[POLICY + 'WEB_SESSION'], 'false')
-                self.assertEqual(env[POLICY + 'REVISION'], SIGNED[POLICY + 'REVISION'])
-                self.assertEqual(env[POLICY + 'KEY_FILE'], '/run/secrets/client-policy.der')
-                key, = [m for m in cloud['volumes'] if m['target'] == env[POLICY + 'KEY_FILE']]
-                self.assertEqual(key['source'], SIGNED[POLICY + 'KEY_FILE'])
-                self.assertFalse(key['bind'].get('create_host_path', False))
-                for name, service in services.items():
-                    if name != 'appflowy_cloud':
-                        self.assertNotIn(POLICY, str(service))
-                    if name != 'appflowy_web':
-                        self.assertNotIn(PIN, str(service))
-                self.assertEqual(services['appflowy_web']['environment']['APPFLOWY_WEB_POLICY_KEYS'],
-                                 SIGNED['APPFLOWY_WEB_POLICY_KEYS'])
+        for mode in ('off', 'protect', 'enforce'):
+            for options in ({}, ISSUER, SESSION, {**ISSUER, **SESSION}):
+                native = 'APPFLOWY_CLIENT_ENROLLMENT_DIR' in options
+                web = 'APPFLOWY_WEB_SESSION_KEY_FILE' in options
+                if mode == 'enforce' and not native:
+                    continue
+                with self.subTest(mode=mode, native=native, web=web):
+                    services = self.config(APPFLOWY_OFFICIAL_CLIENT_MODE=mode,
+                                           **SIGNED, **options)['services']
+                    validate(services)
+                    cloud = services['appflowy_cloud']
+                    env = cloud['environment']
+                    self.assertEqual(env[POLICY + 'NATIVE_SIGNING'], str(mode != 'off' and native).lower())
+                    self.assertEqual(env[POLICY + 'WEB_SESSION'], str(mode != 'off' and web).lower())
+                    if mode == 'off':
+                        self.assertFalse(any('session' in mount['target'] or 'enrollment' in mount['target']
+                                             for name in ('nginx', 'appflowy_cloud')
+                                             for mount in services[name]['volumes']))
+                    self.assertEqual(env[POLICY + 'REVISION'], SIGNED[POLICY + 'REVISION'])
+                    self.assertEqual(env[POLICY + 'KEY_FILE'], '/run/secrets/client-policy.der')
+                    key, = [m for m in cloud['volumes'] if m['target'] == env[POLICY + 'KEY_FILE']]
+                    self.assertEqual(key['source'], SIGNED[POLICY + 'KEY_FILE'])
+                    self.assertFalse(key['bind'].get('create_host_path', False))
+                    for name, service in services.items():
+                        if name != 'appflowy_cloud':
+                            self.assertNotIn(POLICY, str(service))
+                        if name != 'appflowy_web':
+                            self.assertNotIn(PIN, str(service))
+                    self.assertEqual(services['appflowy_web']['environment']['APPFLOWY_WEB_POLICY_KEYS'],
+                                     SIGNED['APPFLOWY_WEB_POLICY_KEYS'])
 
     def test_incomplete_signed_policy_cannot_render(self):
-        for field in (POLICY + 'KEY_ID', POLICY + 'REVISION', 'APPFLOWY_OFFICIAL_CLIENT_ORIGIN'):
+        for field in (POLICY + 'KEY_ID', POLICY + 'REVISION'):
             self.assertNotEqual(self.render(**{**SIGNED, field: ''}).returncode, 0)
         self.assertNotEqual(self.render(**SIGNED, APPFLOWY_OFFICIAL_CLIENT_MODE='enforce').returncode, 0)
 
@@ -88,7 +97,7 @@ class PrivateClientAccessTests(unittest.TestCase):
                              ('APPFLOWY_WEB_POLICY_KEYS', json.dumps({ORIGIN: {'other': PIN}})),
                              (POLICY + 'KEY_FILE', '/etc/appflowy/client-enrollment/policy.der')):
             with self.subTest(field=field), self.assertRaises((KeyError, ValueError)):
-                validate(self.config(**{**SIGNED, **ISSUER, field: value})['services'])
+                validate(self.config(**{**SIGNED, **ISSUER, 'APPFLOWY_OFFICIAL_CLIENT_MODE': 'protect', field: value})['services'])
 
     def test_preflight_matches_web_pin_count_and_rejected_identities(self):
         services = self.config(**SIGNED)['services']
@@ -110,21 +119,27 @@ class PrivateClientAccessTests(unittest.TestCase):
         validate(services)
         self.assertIsNone(services['appflowy_web']['environment'].get('APPFLOWY_WEB_POLICY_KEYS'))
 
-    def test_cloud_alone_gets_store_and_optional_registry(self):
-        settings = dict(MODE='protect', ORIGIN='https://team.example',
-                        REDIS_URL='rediss://isolated.example:6379', READS_PER_SECOND='8')
-        self.assertEqual(self.policy(**settings), settings)
-        settings.update(MODE='enforce', KEYS='[{"client":"issuer","jwk":{"x":"fixture"},"expires_at":2000000000}]')
-        self.assertEqual(self.policy(**settings), settings)
+    def test_protect_needs_only_mode_and_accepts_optional_issuer_registry(self):
+        for settings in ({}, {'READS_PER_SECOND': '8', 'KEYS': '[{"client":"issuer"}]'}):
+            self.assertEqual(self.policy(MODE='protect', **settings),
+                             dict(MODE='protect', ORIGIN=ORIGIN, **settings))
+
+    def test_redirect_policy_requires_explicit_operator_choice(self):
+        key = 'APPFLOWY_GOTRUE_REDIRECT_ALLOW_LIST'
+        custom = ORIGIN + '/auth/callback**,appflowy-flutter://login-callback,' + ORIGIN + '/console/sso-callback'
+        for value in (None, '', custom):
+            services = self.config(APPFLOWY_OFFICIAL_CLIENT_MODE='enforce', **ISSUER, **SESSION,
+                                   **({key: value} if value is not None else {}))['services']
+            self.assertEqual(services['gotrue']['environment']['GOTRUE_URI_ALLOW_LIST'], value or '**')
+            self.assertFalse(any(key in service.get('environment', {}) for service in services.values()))
 
     def test_generated_swarm_client_settings_match_base_compose(self):
         prefix = 'APPFLOWY_OFFICIAL_CLIENT_'
-        protect = {'MODE': 'protect', 'ORIGIN': ORIGIN, 'REDIS_URL': 'rediss://example.invalid:6379',
-                   'READS_PER_SECOND': '8'}
+        protect = {'MODE': 'protect', 'READS_PER_SECOND': '8'}
         for settings in ({}, protect, {**protect, 'MODE': 'enforce', 'KEYS': '[{"client":"issuer"}]'}):
             with self.subTest(mode=settings.get('MODE', 'off')):
                 env = {**clean_environment(), **{prefix + k: v for k, v in settings.items()},
-                       'APPFLOWY_CORS_ALLOWED_ORIGINS': ORIGIN}
+                       'APPFLOWY_CORS_ALLOWED_ORIGINS': ORIGIN, 'APPFLOWY_BASE_URL': ORIGIN}
                 rendered = []
                 for file in ('docker-compose.yml', 'docker-swarm/docker-stack.yml'):
                     result = subprocess.run(
@@ -144,48 +159,68 @@ class PrivateClientAccessTests(unittest.TestCase):
     def test_invalid_modes_reach_both_service_startup_checks(self):
         for invalid in ('', 'observe', 'enforced'):
             with self.subTest(mode=invalid):
-                self.assertEqual(self.policy(MODE=invalid), {'MODE': invalid})
+                self.assertEqual(self.policy(MODE=invalid), {'MODE': invalid, 'ORIGIN': ORIGIN})
 
-    def test_enrollment_image_requires_a_private_directory(self):
-        result = self.render(APPFLOWY_CLIENT_ENROLLMENT_IMAGE='registry.example/enrollment:test')
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn('APPFLOWY_CLIENT_ENROLLMENT_DIR', result.stderr)
-
-    def test_private_issuer_isolated_with_and_without_backup(self):
-        image = 'registry.example/enrollment:test'
-        directory = '/etc/appflowy/client-enrollment'
+    def test_enforcement_deployment_adds_no_services_networks_or_images(self):
         for backup in ('', 'backup'):
             with self.subTest(backup=backup):
-                config = self.config(activate_all_profiles=False,
-                                     APPFLOWY_CLIENT_ENROLLMENT_IMAGE=image,
-                                     APPFLOWY_CLIENT_ENROLLMENT_DIR=directory,
-                                     APPFLOWY_BACKUP_PROFILE=backup, APPFLOWY_OUTBOUND_OFF='true')
+                opts = dict(activate_all_profiles=False, APPFLOWY_BACKUP_PROFILE=backup,
+                            APPFLOWY_BASE_URL=ORIGIN, APPFLOWY_OUTBOUND_OFF='true')
+                base = self.config(**opts)
+                config = self.config(**opts, APPFLOWY_OFFICIAL_CLIENT_MODE='enforce', **ISSUER, **SESSION)
                 services = config['services']
+                validate(services)
+                self.assertEqual(set(config['networks']), set(base['networks']))
+                self.assertEqual(set(services), set(base['services']))
                 self.assertEqual('appflowy_backup' in services, bool(backup))
-                self.assertTrue(config['networks']['enrollment']['internal'])
-                self.assertEqual({name for name, service in services.items()
-                                  if 'enrollment' in service['networks']},
-                                 {'nginx', 'client_enrollment'})
-                issuer = services['client_enrollment']
-                self.assertEqual(issuer['image'], image)
-                self.assertEqual(set(issuer['networks']), {'enrollment'})
-                self.assertFalse(issuer.get('ports'))
-                self.assertTrue(issuer['read_only'])
-                self.assertEqual(issuer['environment'], {
-                    'APPFLOWY_ENROLLMENT_CONFIG_FILE': '/run/secrets/config.json',
-                    'APPFLOWY_ENROLLMENT_REDIS_URL_FILE': '/run/secrets/redis.url',
-                })
-                mount, = issuer['volumes']
-                self.assertEqual(mount['source'], directory)
-                self.assertEqual(mount['target'], '/run/secrets')
-                self.assertTrue(mount['read_only'])
-                self.assertFalse(mount['bind'].get('create_host_path', False))
                 for name, service in services.items():
-                    if name != 'client_enrollment':
-                        self.assertNotIn(directory, json.dumps(service))
-                routes, = [m for m in services['nginx']['volumes']
-                           if m['target'] == '/etc/nginx/appflowy-enrollment']
-                self.assertTrue(routes['read_only'])
+                    original = base['services'][name]
+                    self.assertEqual(service['image'], original['image'])
+                    self.assertEqual(service.get('ports'), original.get('ports'))
+                    self.assertFalse(any('REDIS' in key and key not in original.get('environment', {})
+                                         for key in service.get('environment', {})))
+                    if name != 'appflowy_cloud':
+                        self.assertNotIn(ISSUER['APPFLOWY_CLIENT_ENROLLMENT_DIR'], json.dumps(service))
+                        self.assertNotIn(SESSION['APPFLOWY_WEB_SESSION_KEY_FILE'], json.dumps(service))
+                for folder, target in [('client-enrollment', 'enrollment'), ('web-session', 'web-session')]:
+                    route, = [m for m in services['nginx']['volumes']
+                              if m['target'] == '/etc/nginx/appflowy-' + target]
+                    self.assertEqual(route['source'], str(ROOT / 'docker/nginx' / folder))
+                env = services['appflowy_cloud']['environment']
+                self.assertEqual(env['APPFLOWY_WEB_SESSION_ORIGIN'], SESSION['APPFLOWY_WEB_URL'])
+                self.assertEqual(env['APPFLOWY_WEB_SESSION_GOTRUE_URL'], ORIGIN + '/gotrue')
+
+    def test_preflight_rejects_empty_and_legacy_registries(self):
+        services = self.config(APPFLOWY_BASE_URL=ORIGIN, APPFLOWY_OFFICIAL_CLIENT_MODE='enforce',
+                               **ISSUER, **SESSION)['services']
+        for registry in ('[]', '[{"client":"desktop"}]', '[{"client":"issuer"},{"client":"web"}]'):
+            with self.assertRaises(ValueError):
+                services['appflowy_cloud']['environment']['APPFLOWY_OFFICIAL_CLIENT_KEYS'] = registry
+                validate(services)
+
+    def test_unsigned_enforcement_preflight_rejects_missing_issuer_or_web_key_reuse(self):
+        for options in ({}, SESSION, {'APPFLOWY_CLIENT_ENROLLMENT_DIR': '/etc/appflowy/enrollment'},
+                        {**ISSUER, 'APPFLOWY_WEB_SESSION_KEY_FILE': '/etc/appflowy/client-enrollment/key.bin'}):
+            with self.assertRaises(ValueError):
+                validate(self.config(APPFLOWY_BASE_URL=ORIGIN, APPFLOWY_OFFICIAL_CLIENT_MODE='enforce',
+                                     **options)['services'])
+
+    def test_same_origin_session_preserves_ws_and_strips_ip_claims(self):
+        nginx = (ROOT / 'docker/nginx/nginx.conf').read_text()
+        routes = (ROOT / 'docker/nginx/web-session/server-routes.conf').read_text()
+        self.assertIn('include /etc/nginx/appflowy-web-session/server-*.conf;', nginx)
+        for directive in ('location ^~ /_af/', 'if ($scheme != https)', 'if ($request_uri !~',
+                          'proxy_pass $appflowy_cloud_backend;', 'proxy_set_header Host $http_host;',
+                          'proxy_set_header Upgrade $http_upgrade;', 'access_log off;',
+                          'proxy_set_header Connection $connection_upgrade;',
+                          'proxy_set_header X-Real-IP $remote_addr;',
+                          'proxy_set_header X-Forwarded-For $remote_addr;', 'error_log /dev/null;'):
+            self.assertIn(directive, routes)
+        self.assertIn('^/_af/api/workspace/public-form(?:/|$)', routes)
+        self.assertIn('~*/(api/workspace/public-form|form)(?:/|[?]|$) "-";', nginx)
+        self.assertNotIn('rewrite ', routes)
+        self.assertNotIn('proxy_set_header Cookie', routes)
+        self.assertIn('~__Host-af-(session|flow)= "";', nginx)
 
     def test_only_canonical_https_enrollment_posts_are_forwarded(self):
         nginx = (ROOT / 'docker/nginx/nginx.conf').read_text()
@@ -206,9 +241,12 @@ class PrivateClientAccessTests(unittest.TestCase):
                           'if ($request_uri !~', 'client_max_body_size 80k;',
                           'limit_req zone=appflowy_enrollment_per_ip', 'limit_req_status 429;',
                           'proxy_pass_request_headers off;', 'proxy_next_upstream off;',
-                          'http://client_enrollment:8100', 'access_log off;'):
+                          'proxy_pass $appflowy_cloud_backend;', 'access_log off;',
+                          'if ($http_content_encoding != "")', 'error_log /dev/null;'):
             self.assertIn(directive, routes)
         self.assertEqual(dict(re.findall(r'proxy_set_header (\S+) (\S+);', routes)), {
             'Host': '$http_host', 'Authorization': '$http_authorization',
+            'X-Real-IP': '$remote_addr', 'X-Forwarded-For': '$remote_addr',
+            'X-Forwarded-Proto': '$scheme',
             'Content-Type': '$http_content_type', 'Connection': '""',
         })

@@ -48,6 +48,7 @@ class GeneratorTests(unittest.TestCase):
                     if name in ('appflowy_cloud', 'appflowy_mcp'):
                         expected['APPFLOWY_OFFICIAL_CLIENT_MODE'] = '${APPFLOWY_OFFICIAL_CLIENT_MODE-off}'
                     if name == 'appflowy_cloud':
+                        expected['APPFLOWY_OFFICIAL_CLIENT_ORIGIN'] = '${APPFLOWY_BASE_URL}'
                         expected.update(dict.fromkeys(GENERATOR.CLOUD_OPTIONAL_SETTINGS))
                     self.assertEqual(settings, expected)
                 GENERATOR.check_parity(source, stack)

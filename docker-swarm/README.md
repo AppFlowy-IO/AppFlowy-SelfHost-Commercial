@@ -31,21 +31,20 @@ Redis matches the root Compose configuration: the image's default command, with 
 ## Client access scope
 
 The generated base stack carries `APPFLOWY_OFFICIAL_CLIENT_MODE` to Cloud and MCP,
-defaulting to `off`. Only Cloud inherits these optional names from the exported
-environment. Leave unused settings unset. In particular an empty registry can
-prevent Cloud from starting.
+defaulting to `off`. Cloud receives `APPFLOWY_OFFICIAL_CLIENT_ORIGIN` from
+`APPFLOWY_BASE_URL`. It also inherits optional `APPFLOWY_OFFICIAL_CLIENT_KEYS`
+and `APPFLOWY_OFFICIAL_CLIENT_READS_PER_SECOND` from the exported environment.
+Leave unused names unset. The generator preserves these names without reading
+operator values. Use a canonical HTTPS base URL. Apply Cloud migrations and
+verify compatible Cloud and MCP images before enabling `protect`.
+Export `APPFLOWY_GOTRUE_REDIRECT_ALLOW_LIST` only after checking
+[GoTrue redirects](../docs/docker-compose.md#gotrue-redirects). Unset or blank
+retains the existing wildcard for compatibility.
 
-- `APPFLOWY_OFFICIAL_CLIENT_ORIGIN`
-- `APPFLOWY_OFFICIAL_CLIENT_REDIS_URL`
-- `APPFLOWY_OFFICIAL_CLIENT_KEYS`
-- `APPFLOWY_OFFICIAL_CLIENT_READS_PER_SECOND`
-
-The generator preserves these names without reading any operator values. Verify
-compatible Cloud and MCP images before enabling restrictions. The native enrollment
-service, Ed25519 signing mount and Web pin distribution are **Compose-only overlays**.
-The generated Swarm stack does not install those services or distribute their keys.
-Keep enforcement disabled until equivalent enrollment, secure file delivery, direct
-ingress checks and client support have been independently provided and tested.
+Native enrollment, Web sessions, Ed25519 signing and Web pin distribution are
+**Compose-only overlays**. The generated Swarm stack omits those mounts and
+proxy routes. Keep enforcement disabled until equivalent secure file delivery,
+ingress rules and client support have been independently provided and tested.
 See [private client access](../docs/docker-compose.md#private-client-access) for
 the Compose workflow.
 

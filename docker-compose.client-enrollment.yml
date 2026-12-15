@@ -1,41 +1,10 @@
-# Optional issuer. The image and the host directory are explicit deployment inputs.
+# Keep private files and routing disabled on an off rollback.
 services:
+  appflowy_cloud:
+    extends:
+      file: ./docker/client-enrollment-modes.yml
+      service: "cloud-${APPFLOWY_OFFICIAL_CLIENT_MODE-off}"
   nginx:
-    networks:
-      enrollment:
-        aliases: ["${FQDN:-localhost}"]
-    volumes:
-      - type: bind
-        source: ./docker/nginx/client-enrollment
-        target: /etc/nginx/appflowy-enrollment
-        read_only: true
-        bind:
-          create_host_path: false
-
-  client_enrollment:
-    image: ${APPFLOWY_CLIENT_ENROLLMENT_IMAGE:?Set the approved enrollment image}
-    restart: on-failure
-    networks: [enrollment]
-    read_only: true
-    cap_drop: [ALL]
-    security_opt:
-      - no-new-privileges:true
-    environment:
-      APPFLOWY_ENROLLMENT_CONFIG_FILE: /run/secrets/config.json
-      APPFLOWY_ENROLLMENT_REDIS_URL_FILE: /run/secrets/redis.url
-    volumes:
-      - type: bind
-        source: ${APPFLOWY_CLIENT_ENROLLMENT_DIR:?Set the private enrollment directory}
-        target: /run/secrets
-        read_only: true
-        bind:
-          create_host_path: false
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health', timeout=2).close()"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-
-networks:
-  enrollment:
-    internal: ${APPFLOWY_OUTBOUND_OFF:-false}
+    extends:
+      file: ./docker/client-enrollment-modes.yml
+      service: "nginx-${APPFLOWY_OFFICIAL_CLIENT_MODE-off}"

@@ -51,8 +51,6 @@ HEADER = (
 # Preserve Compose's distinction between absent and explicitly empty settings.
 # A missing optional key registry must not become an invalid empty registry.
 CLOUD_OPTIONAL_SETTINGS = {
-    'APPFLOWY_OFFICIAL_CLIENT_ORIGIN',
-    'APPFLOWY_OFFICIAL_CLIENT_REDIS_URL',
     'APPFLOWY_OFFICIAL_CLIENT_KEYS',
     'APPFLOWY_OFFICIAL_CLIENT_READS_PER_SECOND',
 }

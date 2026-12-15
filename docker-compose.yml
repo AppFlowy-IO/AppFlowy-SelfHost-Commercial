@@ -99,7 +99,8 @@ services:
       - GOTRUE_CORS_ALLOWED_HEADERS=X-Request-Id${GOTRUE_CORS_ALLOWED_HEADERS:+,}${GOTRUE_CORS_ALLOWED_HEADERS:-}
       - GOTRUE_DISABLE_SIGNUP=${GOTRUE_DISABLE_SIGNUP:-false}
       - GOTRUE_SITE_URL=appflowy-flutter://                           # redirected to AppFlowy application
-      - GOTRUE_URI_ALLOW_LIST=** # adjust restrict if necessary
+      # Preserve existing callbacks until an operator opts into a reviewed list.
+      - GOTRUE_URI_ALLOW_LIST=${APPFLOWY_GOTRUE_REDIRECT_ALLOW_LIST:-**}
       - GOTRUE_JWT_SECRET=${GOTRUE_JWT_SECRET}                        # authentication secret
       - GOTRUE_JWT_AUD=${GOTRUE_JWT_AUD:-}
       - GOTRUE_JWT_EXP=${GOTRUE_JWT_EXP}
@@ -165,6 +166,7 @@ services:
       # Preserve explicit invalid settings for startup validation. Optional Cloud-only
       # settings are forwarded through source-appflowy_cloud.env when present.
       - APPFLOWY_OFFICIAL_CLIENT_MODE=${APPFLOWY_OFFICIAL_CLIENT_MODE-off}
+      - APPFLOWY_OFFICIAL_CLIENT_ORIGIN=${APPFLOWY_BASE_URL}
       - RUST_LOG=${RUST_LOG:-info}
       - APPFLOWY_ENVIRONMENT=production
       - APPFLOWY_DATABASE_URL=${APPFLOWY_DATABASE_URL}
