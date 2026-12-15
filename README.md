@@ -90,7 +90,53 @@ Commercial self-hosting helps fund the continued development, maintenance, and s
 
 ## Release Notes
 
-### 🚀 v0.22.7 (Latest)
+### 🚀 v0.23.0 (Latest)
+
+#### New Features
+
+- **Recurring database rows** — Editors could schedule templates to create rows daily, weekly, monthly or yearly, even with the app closed. Schedules used the chosen time zone and required atomic creation.
+- **Workspace edits in AI chat** — With tools enabled, AI chat could create and edit pages and databases, add rows or columns and move pages to Trash. Cloud checked the sender’s permissions for each change.
+- **Mentions in AI chat** — Users could mention a page to ask about its contents or a person to find their assigned rows. Search checked that everyone in the chat could read each mentioned page.
+- **Verified email domains (Seed or higher)** — After DNS verification, administrators could require a SAML provider, limit session duration, restrict workspace creation and sign out one user or an entire domain.
+- **Directory sync (Seed or higher)** — Multiple SCIM directories could provision the same workspace. [Trusted SAML sign-in](docs/SCIM_SAML_ACCOUNT_LINKING.md) and [authorized email changes](docs/SCIM_OPERATIONS.md#change-a-sign-in-email) preserved the original account, permissions and seat.
+- **Microsoft Entra provisioning** — Administrators could [monitor sync jobs](docs/ENTRA_SCIM_OPERATIONS.md). Entra could renew SCIM tokens automatically with workload identity or a separate client secret for each connection.
+- **Offline licensing** — Administrators could [activate a signed license](docs/LICENSE_QA.md#5-can-i-activate-a-license-without-internet-access) for one installation without contacting AppFlowy Billing. Paid features continued through the signed grace period. Renewal required new license text.
+
+#### Improvements
+
+- **Large linked databases** — Anchored views saved space by storing only changes to the database’s row order. Editors could convert eligible views without changing the order they saw.
+- **Search and mentions** — Search returned one result when both a row and its page matched. Copied rows and CSV imports became searchable without further edits. Mention suggestions prioritized recent favorites and linked pages.
+- **Version history** — Document snapshots ran alongside large database snapshots. Edits made during capture stayed queued for the next version.
+- **AI model setup** — Connection tests detected supported response formats and let chat use models that rejected tool calls.
+- **Saved AI chats** — With [MCP configured for chat](docs/docker-compose.md#shared-spaces-in-saved-chats), workspace-wide chats could list the shared spaces everyone in the conversation could access.
+- **SIEM feeds (Team and Enterprise)** — Administrators could read a collector’s feed by token ID to check its scope and resume from its checkpoint without needing the token secret.
+
+#### Bug Fixes
+
+- Fixed premature timeouts when creating databases with many initial rows. Cloud still honored stricter PostgreSQL timeouts.
+- Fixed missing row pages in nested database copies. The Worker also repaired older copies when it could verify the original content.
+- Restored the ability to add tabs to standalone databases incorrectly marked as embedded.
+- Prevented failed account deletions from removing or transferring the owner’s workspaces.
+- Removed extra ID folders from Notion imports and preserved the text of callouts with image icons.
+- Fixed a collation mismatch that prevented backups of the bundled PostgreSQL database.
+
+#### Security
+
+- Encrypted saved AI provider, web search and meeting transcription keys in PostgreSQL. AI writing used the signed-in user’s session to retrieve selected documents.
+- Removed publisher email addresses from public page metadata. The sharing and publishing APIs reported which actions the signed-in user could take.
+
+#### ⚠️ Action Required
+
+- **Before upgrading** — Let database copy jobs finish before the new Worker starts its one-time repair. If you use SCIM, [pause provisioning and membership changes](docs/SCIM_OPERATIONS.md#upgrade-before-sharing-a-workspace) and drain pending syncs. Take a full backup of Cloud and GoTrue for rollback.
+- **Credential conversion** — For a coordinated restart, stop all old readers before starting Cloud or AI. For a rolling upgrade, set `APPFLOWY_AI_CREDENTIAL_BACKFILL=false` on Cloud and AI and pause credential changes and imports. Once all readers are upgraded, restore `true` and restart Cloud and AI.
+- **Service order** — Upgrade [Backup](docs/BACKUP.md#choose-the-backup-image) first. Run GoTrue migrations before Cloud migrations. Upgrade Worker and MCP, then [AI and Search together](docs/SEARCH_CONFIG.md#writing-with-selected-documents). Upgrade Admin last. Keep `AI_ENABLE_CHAT_MENTIONS=false` on incoming AI replicas until all AI and Search replicas support mentions.
+- **SCIM and SAML** — Stop old Cloud and Worker replicas before migration. Check an existing member’s role and groups before resuming sync. Enable domain policies and account linking only after all replicas support them. Do not downgrade GoTrue while either is active.
+- **Anchored views** — Confirm that all readers support anchored row order before creating or converting views. Older clients can show these views as empty.
+- **Audit exports** — Use the same private bucket for Cloud and Worker. Grant Worker `s3:GetBucketVersioning` for cleanup. If versioning is enabled or suspended, also grant `s3:ListBucketVersions` and `s3:DeleteObjectVersion` for audit exports.
+
+**Baseline:** [`a8307806ce9c78384f7a2ffb451d6002abd63482`](https://github.com/AppFlowy-IO/AppFlowy-Cloud-Preminum/commit/a8307806ce9c78384f7a2ffb451d6002abd63482)
+
+### 🚀 v0.22.7
 
 #### New Features
 
