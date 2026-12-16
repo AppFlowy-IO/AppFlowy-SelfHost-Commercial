@@ -128,8 +128,8 @@ Check the [network and image requirements](OUTBOUND_CONNECTIONS.md#choose-the-ne
 Keep the license text in a safe place. You can install it again on the same server, for example
 after a [restore](#8-does-the-license-survive-a-restore).
 
-[Outbound connections](OUTBOUND_CONNECTIONS.md) lists every connection the server makes to other
-hosts and how to keep it off.
+Follow the [offline verification steps](OUTBOUND_CONNECTIONS.md#activate-and-verify-an-offline-installation)
+to check your firewall and DNS logs before inviting users.
 
 ### Remove an offline license
 
