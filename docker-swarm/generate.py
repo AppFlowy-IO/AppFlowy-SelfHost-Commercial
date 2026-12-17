@@ -13,6 +13,7 @@ Compatibility exceptions are intentionally narrow:
 * The Compose-only server-log collector and its Cloud endpoint/credential are excluded.
 * Checked-in source selection defaults are inlined without interpolation; other
   required environment-file paths are relative to the generated stack.
+* The four optional Cloud client access settings inherit only exported variables.
 * Native stack interpolation uses MCP defaults resolved by the operator environment.
 
 Images, environment, commands, health checks, ports, and application volumes
@@ -47,6 +48,12 @@ HEADER = (
     '# Backup uses a separate overlay; Compose selections are excluded. See README.md#backup-and-restore.\n'
     '# Server-log collection is Compose-only; its service and Cloud settings are excluded.\n'
 )
+# Preserve Compose's distinction between absent and explicitly empty settings.
+# A missing optional key registry must not become an invalid empty registry.
+CLOUD_OPTIONAL_SETTINGS = {
+    'APPFLOWY_OFFICIAL_CLIENT_KEYS',
+    'APPFLOWY_OFFICIAL_CLIENT_READS_PER_SECOND',
+}
 COMPOSE_LOG_ENVIRONMENT = {
     'APPFLOWY_SERVER_LOGS_URL': '${APPFLOWY_SERVER_LOGS_PROFILE:+http://appflowy_log_collector:8088}',
     'APPFLOWY_SERVER_LOGS_TOKEN': '${APPFLOWY_SERVER_LOGS_PROFILE:+${APPFLOWY_SERVER_LOGS_TOKEN:-}}',
@@ -95,9 +102,16 @@ def source_defaults(name: str) -> dict:
     for line in path.read_text().splitlines():
         if not line or line.startswith('#'):
             continue
+        if name == 'appflowy_cloud' and line in CLOUD_OPTIONAL_SETTINGS:
+            if line in result:
+                raise ValueError('Duplicate optional client setting in Cloud defaults.')
+            result[line] = None
+            continue
         match = re.fullmatch(r'([A-Z][A-Z0-9_]*)=(\$\{[A-Z][A-Z0-9_]*(?::-[^\'"}\n]*)?\})', line)
         if not match:
             raise ValueError(f'{path.relative_to(ROOT)} contains a non-template value; review Swarm conversion.')
+        if match[1] in CLOUD_OPTIONAL_SETTINGS:
+            raise ValueError('Cloud client settings must remain optional inherited names.')
         result[match[1]] = match[2]
     return result
 
@@ -154,8 +168,10 @@ def convert_environment(name: str, service: dict) -> None:
         environment = service.get('environment', {})
         if isinstance(environment, list):
             explicit = {item.split('=', 1)[0] for item in environment}
-            service['environment'] = [f'{key}={value}' for key, value in defaults.items()
-                                      if key not in explicit] + environment
+            service['environment'] = [
+                key if value is None else f'{key}={value}'
+                for key, value in defaults.items() if key not in explicit
+            ] + environment
         else:
             service['environment'] = {**defaults, **environment}
     exclude_compose_log_environment(name, service)

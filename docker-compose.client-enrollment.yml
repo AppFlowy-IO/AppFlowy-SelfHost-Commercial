@@ -1,0 +1,10 @@
+# Keep private files and routing disabled on an off rollback.
+services:
+  appflowy_cloud:
+    extends:
+      file: ./docker/client-enrollment-modes.yml
+      service: "cloud-${APPFLOWY_OFFICIAL_CLIENT_MODE-off}"
+  nginx:
+    extends:
+      file: ./docker/client-enrollment-modes.yml
+      service: "nginx-${APPFLOWY_OFFICIAL_CLIENT_MODE-off}"
