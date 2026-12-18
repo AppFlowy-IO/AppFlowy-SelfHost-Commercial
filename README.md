@@ -90,7 +90,33 @@ Commercial self-hosting helps fund the continued development, maintenance, and s
 
 ## Release Notes
 
-### 🚀 v0.23.0 (Latest)
+### 🚀 v0.23.1 (Latest)
+
+#### New Features
+
+- **Meeting notes database** — Workspace owners could choose a database for new standalone meeting notes and require all members to use it on supported clients. Members still needed write access to the database.
+- **Recurring database rows** — With atomic creation enabled, editors could schedule a template to run on multiple days of the week, such as Tuesdays and Thursdays. Templates could also use `@this_page` to link each new row to itself in one-way or two-way relations.
+
+#### Improvements
+
+- **Keyword search** — Search continued indexing other documents when one was waiting for its first snapshot. Cached documents could load between batches of index updates.
+
+#### Bug Fixes
+
+- Fixed cases where conflicting title or icon edits blocked page creation. The Worker preserved later moves and renames when retrying earlier changes.
+- Prevented old date and person placeholders from overwriting saved template defaults after a column changed type.
+- Cloud stopped polling Microsoft Entra and downloading signing keys when [outbound connections](docs/OUTBOUND_CONNECTIONS.md) were disabled. Valid SCIM tokens still worked locally.
+- Fixed a Search shutdown failure when the process reading its logs exited first.
+
+#### ⚠️ Action Required
+
+- **Self-hosted Free** — The Free plan no longer includes desktop or mobile access. If you use these apps, verify that your installation has a One, Team, Enterprise or legacy Seed license before upgrading.
+- **Database migration** — If you use [Backup](docs/BACKUP.md#choose-the-backup-image), upgrade it first so redacted exports recognize the new schema. Apply migration `20261216044713` before starting the new Cloud replicas.
+- **Meeting notes and recurring rows** — Upgrade all Cloud replicas before requiring a meeting database, scheduling multiple weekdays or using `@this_page`. Older clients ignore the meeting destination and may drop selected weekdays when saving a schedule.
+
+**Baseline:** [`67642132f73b75401678591cff2e7ae2ec0e635c`](https://github.com/AppFlowy-IO/AppFlowy-Cloud-Preminum/commit/67642132f73b75401678591cff2e7ae2ec0e635c)
+
+### 🚀 v0.23.0
 
 #### New Features
 

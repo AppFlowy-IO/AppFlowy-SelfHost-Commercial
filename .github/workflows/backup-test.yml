@@ -1,9 +1,11 @@
 name: AppFlowy Backup integration
 
 on:
+  # Required PR checks must report even when there is no Compose change.
   pull_request:
   push:
     branches: [main, master, 'release/public/**']
+    paths: [docker-compose.yml, docker-compose.yaml, 'docker-compose.*.yml', 'docker-compose.*.yaml']
   workflow_dispatch:
     inputs:
       backup_image:
@@ -112,7 +114,7 @@ jobs:
           test "$CHANGES_RESULT" = success
           if [[ "$RUN_INTEGRATION" == false ]]; then
             test "$BACKUP_RESULT" = skipped
-            echo 'Documentation or Web image pins only: Backup integration is not needed.'
+            echo 'No root Compose changes or only consistent Web pins. Backup integration is not needed.'
           else
             test "$RUN_INTEGRATION" = true
             test "$BACKUP_RESULT" = success

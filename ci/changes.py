@@ -9,6 +9,8 @@ import subprocess
 
 import yaml
 
+# Keep in sync with the automatic push filters. Only root Compose files count.
+COMPOSE = re.compile(r'docker-compose(?:\.[^/]+)?\.ya?ml')
 WEB_FILES = {'docker-compose.yml', 'docker-swarm/docker-stack.yml',
              'helm/appflowy-cloud/values.yaml'}
 WEB_PIN = re.compile(r'appflowyinc/appflowy_web:[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}'
@@ -48,9 +50,9 @@ def web_images_only(paths, before, after):
 
 
 def classify(paths, before, after):
+    if not any(COMPOSE.fullmatch(path) for path in paths):
+        return 'no-compose'
     relevant = [path for path in paths if path != 'README.md' and not path.startswith('docs/')]
-    if paths and not relevant:
-        return 'docs'
     if web_images_only(relevant, before, after):
         return 'web-images'
     return 'integration'
@@ -61,9 +63,14 @@ def event_range(name, event):
         pr = event['pull_request']
         # Match GitHub's PR diff, excluding unrelated changes on the base branch.
         return git('merge-base', pr['base']['sha'], pr['head']['sha']).strip(), pr['head']['sha']
-    if name == 'push' and event['before'] != '0' * 40:
-        return event['before'], event['after']
-    # Manual qualification and a new branch always get the full suite.
+    if name == 'push':
+        if event['before'] != '0' * 40:
+            return event['before'], event['after']
+        # Creating a release branch can start Docker CI before it publishes any
+        # images. Compare with the default branch instead of testing old pins.
+        default = 'refs/remotes/origin/' + event['repository']['default_branch']
+        return git('merge-base', default, event['after']).strip(), event['after']
+    # Manual qualification always runs the full suite.
     return None
 
 
@@ -86,7 +93,7 @@ def main():
         paths = [path for path in paths if path]
         kind = classify(paths, lambda path: git('show', f'{base}:{path}'),
                         lambda path: git('show', f'{head}:{path}'))
-    outputs = {'kind': kind, 'run_checks': str(kind != 'docs').lower(),
+    outputs = {'kind': kind, 'run_checks': str(kind != 'no-compose').lower(),
                'run_integration': str(kind == 'integration').lower()}
     print(json.dumps(outputs))
     if output := os.environ.get('GITHUB_OUTPUT'):

@@ -39,6 +39,18 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
+      # Docker CI notifies us after publishing the manifests, just before the
+      # run finishes. Only its successful run may open the version's image PR.
+      - name: Wait for the matching Cloud Docker release
+        if: github.event_name == 'repository_dispatch' && github.event.client_payload.source == 'cloud'
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        timeout-minutes: 6
+        with:
+          github-token: ${{ secrets.PUBLIC_DOCKER_CI_TOKEN }}
+          retries: 3
+          script: |
+            const waitForCloudRelease = require('./.github/scripts/wait-for-cloud-release.cjs');
+            await waitForCloudRelease({ github, core, payload: context.payload.client_payload });
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

@@ -2,29 +2,28 @@
 
 [Documentation](README.md)
 
-[Deployment integration](../.github/workflows/deployment-test.yml) runs on pull requests, pushes to `main`, `master`, and `release/public/**`, and manually from GitHub Actions.
+[Deployment integration](../.github/workflows/deployment-test.yml) and
+[AppFlowy Backup integration](../.github/workflows/backup-test.yml) report **Deployment tests**
+and **Backup tests** on every PR. Pushes to `main`, `master` and `release/public/**` trigger these
+workflows only when a root `docker-compose.yml` or `docker-compose.*.yml` file changes.
+The same rules apply to `.yaml` files.
 
-**Deployment tests** is the aggregate result for a deployment run. It requires successful
-change detection, source checks, and every runtime job selected for the diff. Only the
-documented documentation/Web skips can pass without runtime acceptance.
+| Change | Automatic checks |
+| --- | --- |
+| No root Compose changes, including release notes, `deploy.env`, CI, Helm or Swarm changes alone | PRs report the required results after change detection. Source checks, image resolution and runtime jobs skip. |
+| Only the Web image changed consistently across Compose, generated Swarm and Helm, optionally with documentation | Run source checks and resolve images. Skip all runtime jobs. |
+| Any other Compose change, including overlays or a mix of Compose and code changes | Run source checks, image resolution, all three deployment jobs and Compose Backup acceptance. |
 
-Backup is disabled in the default installation and all three standard CI deployments. The separate
-[AppFlowy Backup integration](../.github/workflows/backup-test.yml) workflow runs on pull requests,
-pushes to `main`, `master`, and `release/public/**`, and manually from GitHub Actions. Only that
-workflow enables Backup with `APPFLOWY_BACKUP_PROFILE=backup`.
+The detector compares each PR head to its merge base and the commits before and after each push.
+New branches use the merge base with the default branch. To qualify a change outside Compose,
+run both workflows manually from GitHub Actions. Each manual run selects its full suite.
+Only Backup integration enables `APPFLOWY_BACKUP_PROFILE=backup`.
 
-Both workflows always report their aggregate checks. When **all changed files are the root
-`README.md` or under `docs/`**, including nested guides and screenshot assets, their source
-and runtime jobs are skipped.
-
-Web-image-only updates run source checks and image resolution but skip all three deployment
-runtime jobs and Compose Backup acceptance. The detector compares the actual Git snapshots:
-only Web image fields in Compose, generated Swarm, and Helm may change, and all three proposed
-pins must agree. Documentation may accompany the update. Mixed changes to Cloud, Backup,
-deployment settings, CI, or other code still run integration. PRs use their merge base;
-pushes use their before/after commits, so the post-merge push also skips Web-only integration.
-Branch names alone cannot bypass tests. Manual runs and new branches always run the full suite.
-Pushes retain the branch filters above, and release image builds start only on release-branch creation.
+Release notes can merge before the images exist. Look for compatibility results on the
+[image update PR](RELEASE_IMAGES.md#automatic-update-prs) for the corresponding version.
+Docker CI publishes the selected images and sends its run URL and version. The receiver
+waits for that run to succeed before opening the PR with the published digests. Creating
+a `release/public/<version>` branch still triggers the separate Docker build.
 
 When a PR is merged, [Cancel merged PR CI](../.github/workflows/cancel-merged-pr-runs.yml)
 cancels its unfinished Backup, deployment, and release Docker workflow runs, including queued
@@ -38,9 +37,9 @@ deployment cleanup steps to finish.
 The `main` branch requires the always-running **Deployment tests** and **Backup tests**
 aggregate checks from GitHub Actions. They fail when change detection fails, source validation
 fails, or any selected integration job fails, is cancelled, or is unexpectedly skipped.
-Workflow-level path filters are intentionally absent so documentation PRs can satisfy these
-required checks. Branch protection and the repository's auto-merge setting are configured
-separately from the workflow files. Automated image-update PRs enable squash auto-merge after
+Only pushes use workflow-level path filters so every PR can satisfy both required checks.
+Branch protection and the repository's auto-merge setting are configured separately from
+the workflow files. Automated image-update PRs enable squash auto-merge after
 both gates pass, except those that change the MCP image, which wait for a separate PR that ports
 the copied MCP files; other PRs do not opt in automatically. See [Release image updates](RELEASE_IMAGES.md).
 
@@ -273,8 +272,9 @@ Python and Playwright are CI/test dependencies installed by the workflow. They a
 own self-hosted server the way a self-hoster does, then checks it. It finds problems that only an
 existing installation shows, such as an `.env` older than the deployment files.
 
-It runs when a change to the deployment files reaches `main`, including the image-pin update each
-release makes, and on demand from GitHub Actions. It does not block merges.
+It runs when a root Compose file or overlay changes on `main`, including a merged image update,
+and on demand from GitHub Actions. Editing release notes, `deploy.env`, scripts or files under
+`docker/` alone leaves the server untouched. The upgrade check does not block merges.
 
 On the server, it runs `git pull --ff-only`, then [`ci/upgrade_check.py`](../ci/upgrade_check.py):
 
