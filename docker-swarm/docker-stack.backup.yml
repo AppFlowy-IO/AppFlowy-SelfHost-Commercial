@@ -39,7 +39,7 @@ services:
     command:
     - appflowy_search
   appflowy_backup:
-    image: appflowyinc/appflowy_backup:0.23.0@sha256:c9ac1b70d84f0846ff5ffa6a094cfb742691bc81cd4445468ee3310f92989588
+    image: appflowyinc/appflowy_backup:0.23.1@sha256:809fd39c40c887b09278ee79026d37e3859c6608099d84cbb7567acae013c58f
     environment:
       APPFLOWY_S3_BUCKET: ${APPFLOWY_S3_BUCKET}
       APPFLOWY_REDIS_URI: ${APPFLOWY_REDIS_URI}
