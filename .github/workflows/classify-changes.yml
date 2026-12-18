@@ -24,7 +24,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # Keep commit history for merge-base, but avoid downloading all the
+          # assets and old file contents on every PR. git show reads pins on demand.
           fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/changes.py
+            /docker-swarm/requirements.txt
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

@@ -5,13 +5,7 @@ name: Self-hosted upgrade check
 on:
   push:
     branches: [main]
-    paths:
-      - docker-compose.yml
-      - docker-compose.backup.yml
-      - deploy.env
-      - 'docker/**'
-      - ci/upgrade_check.py
-      - .github/workflows/self-host-upgrade-check.yml
+    paths: [docker-compose.yml, docker-compose.yaml, 'docker-compose.*.yml', 'docker-compose.*.yaml']
   workflow_dispatch:
 
 permissions: {}

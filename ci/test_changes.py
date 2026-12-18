@@ -1,5 +1,6 @@
-"""CI may skip runtime acceptance only for docs or consistent Web image pins."""
+"""Automatic compatibility checks follow root Compose changes and published image pins."""
 import copy
+from fnmatch import fnmatchcase
 import os
 from pathlib import Path
 import subprocess
@@ -53,15 +54,37 @@ class ChangeSelectionTests(unittest.TestCase):
         self.after['docker-compose.yml']['services']['appflowy_web']['image'] = 'appflowyinc/appflowy_web:latest'
         self.assertEqual(self.classify(['docker-compose.yml']), 'integration')
 
-    def test_docs_are_skipped_but_empty_or_mixed_diffs_are_not(self):
-        self.assertEqual(self.classify(['README.md', 'docs/nested/image.png']), 'docs')
-        self.assertEqual(self.classify([]), 'integration')
-        self.assertEqual(self.classify(['docs/README.md', 'deploy.env']), 'integration')
-        self.assertEqual(self.classify(['docker-swarm/README.md']), 'integration')
+    def test_no_compose_change_skips_source_and_runtime_checks(self):
+        for paths in ([], ['README.md'], ['README.md', 'docs/nested/image.png', 'deploy.env'],
+                      ['docker/nginx/nginx.conf', 'ci/upgrade_check.py', '.github/workflows/backup-test.yml'],
+                      ['docker-swarm/docker-stack.yml', 'helm/appflowy-cloud/values.yaml'],
+                      ['docs/docker-compose.yml', 'docker-compose.md', 'docker-compose.yml.bak']):
+            with self.subTest(paths=paths):
+                self.assertEqual(self.classify(paths), 'no-compose')
 
-    def test_manual_runs_and_new_branches_always_qualify_the_full_stack(self):
+    def test_push_filters_and_classifier_cover_the_same_root_files(self):
+        workflows = ROOT / '.github/workflows'
+        for name in ('deployment-test', 'backup-test', 'self-host-upgrade-check'):
+            triggers = yaml.load((workflows / (name + '.yml')).read_text(), Loader=yaml.BaseLoader)['on']
+            self.assertIn('workflow_dispatch', triggers)
+            if name != 'self-host-upgrade-check':
+                self.assertFalse(triggers['pull_request'])
+            for path in ('docker-compose.yml', 'docker-compose.backup.yml', 'docker-compose.database-storage.yml',
+                         'docker-compose.entra.yml', 'docker-compose.yaml', 'docker-compose.future.yaml',
+                         'docker-compose.md', 'docs/docker-compose.yml', 'deploy.env', 'docker/nginx/nginx.conf',
+                         'ci/upgrade_check.py', '.github/workflows/self-host-upgrade-check.yml', 'README.md'):
+                with self.subTest(name=name, path=path):
+                    selected = any(fnmatchcase(path, pattern) for pattern in triggers['push']['paths'])
+                    self.assertEqual(selected, self.classify([path, 'deploy.env']) == 'integration')
+                    self.assertEqual(selected, path.startswith('docker-compose.') and path.endswith(('.yml', '.yaml')))
+
+    def test_manual_runs_qualify_the_full_stack_and_branch_creation_compares_to_default(self):
         self.assertIsNone(changes.event_range('workflow_dispatch', {}))
-        self.assertIsNone(changes.event_range('push', {'before': '0' * 40, 'after': 'a' * 40}))
+        head, base = 'a' * 40, 'b' * 40
+        with patch.object(changes, 'git', return_value=base + '\n') as git:
+            event = {'before': '0' * 40, 'after': head, 'repository': {'default_branch': 'main'}}
+            self.assertEqual(changes.event_range('push', event), (base, head))
+            git.assert_called_once_with('merge-base', 'refs/remotes/origin/main', head)
 
     def test_push_uses_before_and_after_but_pull_requests_use_the_merge_base(self):
         base, head, ancestor = 'a' * 40, 'b' * 40, 'c' * 40
@@ -77,6 +100,15 @@ class ChangeSelectionTests(unittest.TestCase):
             def git(*args):
                 return subprocess.run(['git', '-C', directory, *args], check=True,
                                       capture_output=True, text=True).stdout.strip()
+
+            def detect():
+                output = root / 'output'
+                output.write_text('')
+                subprocess.run(['python3', str(ROOT / 'ci/changes.py'), '--base', git('rev-parse', 'HEAD^'),
+                                '--head', git('rev-parse', 'HEAD')], cwd=root, check=True,
+                               env={**os.environ, 'GITHUB_OUTPUT': str(output)}, capture_output=True)
+                return output.read_text()
+
             git('init', '-q')
             git('config', 'user.name', 'CI fixture')
             git('config', 'user.email', 'ci@example.invalid')
@@ -85,17 +117,21 @@ class ChangeSelectionTests(unittest.TestCase):
                 (root / path).write_text(yaml.safe_dump(self.before[path]))
             git('add', '.')
             git('commit', '-qm', 'initial images')
-            base = git('rev-parse', 'HEAD')
+            # A notes PR can precede publication. Its old image pins must not
+            # qualify the new version. The image update is a separate diff.
+            (root / 'README.md').write_text('## Release Notes\n\n### 🚀 v0.23.1 (Latest)\n')
+            git('add', 'README.md')
+            git('commit', '-qm', 'Release notes')
+            self.assertEqual(detect(), 'kind=no-compose\nrun_checks=false\nrun_integration=false\n')
             for path in changes.WEB_FILES:
                 (root / path).write_text(yaml.safe_dump(self.after[path]))
             git('commit', '-qam', 'Web release')
-            head = git('rev-parse', 'HEAD')
-            output = root / 'output'
-            result = subprocess.run(['python3', str(ROOT / 'ci/changes.py'), '--base', base, '--head', head],
-                                    cwd=root, env={**os.environ, 'GITHUB_OUTPUT': str(output)},
-                                    check=True, capture_output=True, text=True)
-            self.assertIn('"kind": "web-images"', result.stdout)
-            self.assertEqual(output.read_text(), 'kind=web-images\nrun_checks=true\nrun_integration=false\n')
+            self.assertEqual(detect(), 'kind=web-images\nrun_checks=true\nrun_integration=false\n')
+            compose = self.after['docker-compose.yml']
+            compose['services']['appflowy_cloud']['image'] = 'appflowyinc/appflowy_cloud:0.23.1@sha256:' + 'b' * 64
+            (root / 'docker-compose.yml').write_text(yaml.safe_dump(compose))
+            git('commit', '-qam', 'Pin published Cloud release')
+            self.assertEqual(detect(), 'kind=integration\nrun_checks=true\nrun_integration=true\n')
 
 
 class RequiredGateTests(unittest.TestCase):

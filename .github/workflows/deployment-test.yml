@@ -1,9 +1,11 @@
 name: Deployment integration
 
 on:
+  # Required PR checks must report even when there is no Compose change.
   pull_request:
   push:
     branches: [main, master, 'release/public/**']
+    paths: [docker-compose.yml, docker-compose.yaml, 'docker-compose.*.yml', 'docker-compose.*.yaml']
   workflow_dispatch:
 
 permissions:
@@ -41,7 +43,7 @@ jobs:
         run: python docker-swarm/generate.py --check
       - name: Check test isolation and source rendering
         run: |
-          node --test .github/scripts/cancel-merged-pr-runs.test.cjs
+          node --test .github/scripts/*.test.cjs
           python -m unittest discover -s ci -p 'test_*.py'
           python -m unittest discover -s docker-swarm/tests -p 'test_*.py'
           python -m unittest discover -s helm/appflowy-cloud/tests -p 'test_*.py'
@@ -161,7 +163,8 @@ jobs:
           if [[ "$RUN_CHECKS" == false ]]; then
             test "$IMAGES_RESULT" = skipped
             test "$RUNTIME_RESULT" = skipped
-            echo 'Documentation-only changes: deployment checks are not needed.'
+            test "$RUN_INTEGRATION" = false
+            echo 'No root Compose changes. Release images are tested on their image update PR.'
             exit 0
           fi
           test "$RUN_CHECKS" = true

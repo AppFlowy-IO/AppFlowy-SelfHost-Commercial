@@ -24,6 +24,13 @@ The `tag_latest` option does not affect version-pin updates.
 update script also reject these tags before accessing the registry or modifying files.
 The normal test-image publishing workflows remain available.
 
+The Cloud publisher sends the tag and its exact Actions run URL after all selected
+manifests succeed. The receiver checks that run in `self_host_cloud_docker.yml` on
+`main` and waits up to five minutes for it to finish successfully. A different version,
+test build, failed run or timeout stops the update before image resolution. The release
+notes PR can merge independently. The [compatibility checks](deployment-ci.md) run on
+the Compose image PR once the new digests are available.
+
 For a real version tag, the receiver:
 
 1. Reads the default branch's deployment files, without loading an operator's `.env`.
@@ -67,9 +74,9 @@ override that reference. Use an explicit Compose override for development qualif
 Web-image-only updates run source validation, Swarm parity, Helm lint/rendering tests,
 unit tests, and image resolution, without starting deployments or running integration tests.
 The detector compares the actual Compose, Swarm, and Helm configuration and requires all
-three Web pins to agree. Documentation can accompany a Web image update. A change to any
-other service, deployment setting, or code still requires full integration. This applies to
-the PR and its post-merge push, regardless of the branch name.
+three Web pins to agree. Documentation can accompany a Web image update. A Compose change
+mixed with another service, setting or code change requires full integration. PRs without
+root Compose changes skip image resolution and runtime tests.
 
 Both integration workflows use the images configured in the proposed Compose files on all
 branches. A manual Backup run may override its Backup image to qualify a matching build.
@@ -184,16 +191,19 @@ Its token must have access to AppFlowy-SelfHost-Commercial with Contents write (
 and Pull requests write. A classic token for these public repositories can use `public_repo`;
 a fine-grained token or GitHub App can grant the repository permissions above.
 Using an App/PAT token for PR creation allows normal deployment checks to start automatically.
+The receiver uses the existing `PUBLIC_DOCKER_CI_TOKEN` to read the publishing run in
+`AppFlowy-IO/AppFlowy-Docker-CI` during automatic Cloud updates.
 The workflows never print the token or require a local credential to be copied into GitHub.
 
 Repository settings must allow auto-merge. The `main` branch must require **Deployment tests**
-and **Backup tests** from GitHub Actions, including for administrators. Both are always-running
-aggregate checks: documentation and Web image updates get explicit, validated skips; failed
-change detection or a missing, failed, or cancelled required test cannot satisfy the gates.
+and **Backup tests** from GitHub Actions, including for administrators. Both report on every
+PR, including changes outside Compose and Web image updates. Failed change detection or
+a missing, failed or cancelled required test cannot satisfy the gates.
 Configure these requirements before enabling auto-merge in the publisher workflow, so a PR
 cannot merge while its first CI run is still being scheduled.
 
-For a missing notification, use **Actions → Update release image pins → Run workflow**.
+For a missing notification, confirm the publisher succeeded before using
+**Actions → Update release image pins → Run workflow**. Manual recovery has no publisher run URL.
 Choose `cloud`, `web`, or `admin` and enter the published tag. Admin defaults to
 `admin_frontend`. Cloud defaults to Cloud, Worker, Search and MCP. Override the service
 list to match the images actually published, for example

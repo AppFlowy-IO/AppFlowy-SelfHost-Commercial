@@ -349,6 +349,14 @@ class RegistryIndexTests(unittest.TestCase):
 
 
 class WorkflowImageSelectionTests(unittest.TestCase):
+    def test_automatic_cloud_updates_wait_for_the_publisher_before_resolving_images(self):
+        workflow = yaml.safe_load((release.ROOT / '.github/workflows/update-release-images.yml').read_text())
+        steps = workflow['jobs']['update']['steps']
+        wait = next(step for step in steps if 'wait-for-cloud-release.cjs' in step.get('with', {}).get('script', ''))
+        self.assertEqual(wait['if'], "github.event_name == 'repository_dispatch' && github.event.client_payload.source == 'cloud'")
+        self.assertNotIn('continue-on-error', wait)
+        self.assertLess(steps.index(wait), next(i for i, step in enumerate(steps) if step.get('id') == 'update'))
+
     def test_update_prs_enable_auto_merge_only_when_the_updater_allows_it(self):
         workflow = yaml.safe_load((release.ROOT / '.github/workflows/update-release-images.yml').read_text())
         steps = workflow['jobs']['update']['steps']
