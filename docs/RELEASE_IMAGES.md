@@ -13,12 +13,13 @@ Cloud, GoTrue, and the other services the same version number.
 | --- | --- | --- |
 | [AppFlowy-Docker-CI](https://github.com/AppFlowy-IO/AppFlowy-Docker-CI/actions/workflows/self_host_cloud_docker.yml) | After every selected image's version manifest is successfully published | Cloud and Worker together, plus selected Search, MCP, GoTrue, AI, Backup, and log collector images |
 | [AppFlowy-Web](https://github.com/AppFlowy-IO/AppFlowy-Web/releases) | After Web's version manifest is published, and when a GitHub release is published | Web |
-| [Admin frontend Docker CI](https://github.com/AppFlowy-IO/AppFlowy-Docker-CI/actions/workflows/admin_frontend_docker.yml) | After public version manifests are published with both AMD64 and ARM64 enabled | Admin frontend |
+| [AppFlowy-Admin](https://github.com/AppFlowy-IO/AppFlowy-Admin/actions/workflows/build_docker.yml) | After public version manifests are published with both AMD64 and ARM64 enabled | Admin frontend |
 
 Admin notifications use the separate `admin` source and update only the public
-`appflowyinc/admin_frontend` image. Set `push_public` and `build_arm64` to `true` in
-the Admin build; premium-only and AMD64-only builds do not request deployment updates.
-The `tag_latest` option does not affect version-pin updates.
+`appflowyinc/admin_frontend` image. Run `build_docker.yml` on `main` in AppFlowy-Admin
+with a release `tag_name`, `push_public` and `build_arm64` enabled. Premium-only builds,
+AMD64-only builds and automatic tag or release builds skip this update. The `tag_latest`
+option does not affect version pins. The publisher link requires access to AppFlowy-Admin.
 
 **Tags ending in `_test` never dispatch an update.** The receiving workflow and its
 update script also reject these tags before accessing the registry or modifying files.
@@ -184,11 +185,11 @@ Everything else differs only as follows:
 
 The receiver must be on this repository's default branch before enabling the publisher
 changes. GitHub only delivers `repository_dispatch` workflows from the default branch.
-Merge the accompanying changes in AppFlowy-Docker-CI and AppFlowy-Web afterward.
+Merge publisher changes in AppFlowy-Docker-CI, AppFlowy-Web or AppFlowy-Admin afterward.
 
 The publisher and receiver workflows use the existing organization secret `PUBLIC_REPO_TOKEN`.
 Its token must have access to AppFlowy-SelfHost-Commercial with Contents write (dispatch and branches)
-and Pull requests write. A classic token for these public repositories can use `public_repo`;
+and Pull requests write. A classic token for the public deployment repository can use `public_repo`;
 a fine-grained token or GitHub App can grant the repository permissions above.
 Using an App/PAT token for PR creation allows normal deployment checks to start automatically.
 The receiver uses the existing `PUBLIC_DOCKER_CI_TOKEN` to read the publishing run in

@@ -321,6 +321,23 @@ class ReleaseImageTests(unittest.TestCase):
                 self.assertEqual(release.notification('workflow_dispatch', manual)[2],
                                  release.DEFAULT_SERVICES[source])
 
+    def test_admin_notification_must_come_from_the_admin_publisher(self):
+        repo = 'AppFlowy-IO/AppFlowy-Admin'
+        url = f'https://github.com/{repo}/actions/runs/123'
+        payload = {'source': 'admin', 'tag': 'v1.2.3', 'services': ['admin_frontend'],
+                   'source_repository': repo, 'source_url': url}
+        event = {'action': 'selfhost-images-published', 'client_payload': payload}
+        self.assertEqual(release.notification('repository_dispatch', event),
+                         ('admin', 'v1.2.3', ['admin_frontend'], url))
+
+        docker_ci = 'AppFlowy-IO/AppFlowy-Docker-CI'
+        payload['source_url'] = url.replace(repo, docker_ci)
+        with self.assertRaisesRegex(ValueError, 'provenance URL'):
+            release.notification('repository_dispatch', event)
+        payload['source_repository'] = docker_ci
+        with self.assertRaisesRegex(ValueError, 'publisher repository'):
+            release.notification('repository_dispatch', event)
+
     def test_missing_target_image_line_cannot_rewrite_the_next_service(self):
         path = self.root / self.paths[0]
         text = path.read_text().replace('    image: appflowyinc/appflowy_web:${APPFLOWY_WEB_VERSION:-latest}\n', '')
