@@ -13,7 +13,7 @@ from images import ROOT, command
 SOURCES = {
     'cloud': 'AppFlowy-IO/AppFlowy-Docker-CI',
     'web': 'AppFlowy-IO/AppFlowy-Web',
-    'admin': 'AppFlowy-IO/AppFlowy-Docker-CI',
+    'admin': 'AppFlowy-IO/AppFlowy-Admin',
 }
 SERVICES = {
     'gotrue': ('gotrue', 'gotrue'),
