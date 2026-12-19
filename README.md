@@ -90,7 +90,37 @@ Commercial self-hosting helps fund the continued development, maintenance, and s
 
 ## Release Notes
 
-### 🚀 v0.23.1 (Latest)
+### 🚀 v0.23.2 (Latest)
+
+#### New Features
+
+- **AI presentations** — Users could specify the slide count, colors and layout in the brief or let AI choose them based on the material. Imported templates kept their own styling.
+- **Personal meeting preferences** — Members could sync transcript language, speaker labels, retention, automatic sharing and filing rules across supported devices. Settings stayed private to each member. A required workspace meeting database still took precedence.
+
+#### Improvements
+
+- **Recurring database rows** — Schedules could continue in the original database after their editor left. Those that relied on other databases paused until an authorized editor saved them again. New scheduled rows listed **AppFlowy Automation** as the creator.
+- **Editable PowerPoint exports** — AI could build charts from figures in document text and tables. Charts switched to horizontal bars to fit long labels. Speaker notes preserved the full wording of shortened text and tables.
+- **AI search and chat** — AI Overview kept matching passages even near the end of long pages. Shared chats could find meeting notes in configured locations that everyone in the conversation could read.
+- **Row page repairs** — Operators could turn off individual repairs in Cloud and Worker, including automatic page registration and recovery of missing copies.
+- **Online backups** — Backup retried reads when pages changed during capture. If it used an earlier verified copy, the [backup report](docs/BACKUP.md#download-an-export-or-report) flagged `incomplete_updates` because recent edits could be missing.
+
+#### Bug Fixes
+
+- Prevented delayed saves from overwriting a restored document. Clients with a stale version must reload before saving.
+- Fixed missing plain-text pages in older database copies when the original page was registered late and the Worker could verify its contents and permissions.
+- Fixed missing keyword results for rows whose only value was in a newly added column.
+- Fixed multipart upload retries that could shrink a storage reservation before the upload finished.
+- Prevented backup cleanup from deleting shared data when older manifest versions were hidden by delete markers.
+
+#### ⚠️ Action Required
+
+- **Before upgrading** — Let database copies finish before the new Worker starts its one-time repair. Drain the old workers that process recurring templates and presentations.
+- **Large offline restores** — For database dumps over 100 GiB, check available staging space and pass a higher limit in bytes to `appflowy_backup recover --max-bytes`. For format 5, use the uncompressed size.
+
+**Baseline:** [`6a351910acb88c495378d6ddb95e77b6762ca39a`](https://github.com/AppFlowy-IO/AppFlowy-Cloud-Preminum/commit/6a351910acb88c495378d6ddb95e77b6762ca39a)
+
+### 🚀 v0.23.1
 
 #### New Features
 
