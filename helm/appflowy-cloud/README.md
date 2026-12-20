@@ -75,6 +75,36 @@ Internal PostgreSQL, Redis and MinIO host overrides are empty by default so the 
 
 The PostgreSQL subchart runs the same upstream pgvector image family as Compose, with explicit probe settings and the image's UID 999. Redis retains its existing Bitnami chart image and configuration. If upgrading an existing installation with a custom PostgreSQL image or data directory ownership, verify those settings against the existing volume before applying the new defaults. Web and Admin need to write startup configuration into their published images; their per-component security settings account for this instead of disabling health checks.
 
+## Optional migration Job
+
+The default keeps automatic migrations in Cloud startup. Enable
+`appflowy-cloud.migrationJob.enabled` only when the target Cloud image includes
+`/usr/local/bin/appflowy-migrate` and supports `APPFLOWY_MIGRATION_MODE=verify`.
+Keep this disabled for 0.23.2. Use the same tested image digest for all Cloud replicas.
+
+Before upgrading, verify a recovery point and the supported version path. Finish any
+ongoing backup or restore. Pause external traffic and drain old database clients, including
+Workers. The chart cannot stop existing replicas or external controllers on your behalf.
+With your production values and namespace, include these flags in the Helm upgrade.
+
+```bash
+helm upgrade "$RELEASE" helm/appflowy-cloud --namespace "$NAMESPACE" -f "$VALUES" \
+  --set appflowy-cloud.migrationJob.enabled=true --wait --wait-for-jobs --timeout 35m
+```
+
+Each Helm revision creates one Job that waits for GoTrue health and runs `upgrade` with
+the Cloud image and database settings. Its default deadline is 1,800 seconds including
+initialization. Size `appflowy-cloud.migrationJob.activeDeadlineSeconds` and the Helm
+timeout for your installation. The Job has no pod retry budget. New Cloud, Worker, Search,
+AI and MCP pods use read-only init checks against the target schema. These checks can
+restart while work is pending. They verify database state independently of Job status.
+
+After failure keep traffic paused. Inspect the Job logs and check for ongoing SQL, partial
+nontransactional effects and earlier commits. Resolve the cause before explicitly rerunning
+the upgrade to create a new revision. Rolling back Kubernetes objects cannot undo committed
+SQL. Require a successful Job, healthy target pods and an application smoke test before
+reopening. Test this procedure in an isolated cluster before production rollout.
+
 ## Backup and restore
 
 `appflowy-backup.enabled` defaults to `false`. Enabling it requires a Backup image built with the

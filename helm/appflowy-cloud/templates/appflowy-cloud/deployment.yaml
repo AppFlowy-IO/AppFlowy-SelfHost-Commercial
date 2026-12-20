@@ -49,6 +49,9 @@ spec:
               {{- if .Values.global.s3.useMinio }}
               until curl --fail --silent --max-time 5 {{ include "appflowy.s3.endpoint" . }}/minio/health/live >/dev/null; do sleep 2; done
               {{- end }}
+        {{- if (default dict $cloud.migrationJob).enabled }}
+        {{- include "appflowy.migrationVerifier" . | nindent 8 }}
+        {{- end }}
       containers:
         - name: appflowy-cloud
           securityContext:
@@ -81,15 +84,11 @@ spec:
               value: {{ $cloud.config.environment | quote }}
 
             # Database configuration
-            - name: POSTGRES_USER
-              value: {{ include "appflowy.postgresql.username" . | quote }}
-            - name: POSTGRES_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "appflowy.postgresql.secretName" . }}
-                  key: {{ include "appflowy.postgresql.secretKey" . }}
-            - name: APPFLOWY_DATABASE_URL
-              value: {{ include "appflowy.postgresql.url" . | quote }}
+            {{- include "appflowy.migrationDatabase" . | nindent 12 }}
+            {{- if (default dict $cloud.migrationJob).enabled }}
+            - name: APPFLOWY_MIGRATION_MODE
+              value: verify
+            {{- end }}
             - name: APPFLOWY_DATABASE_MAX_CONNECTIONS
               value: {{ $cloud.config.databaseMaxConnections | quote }}
 

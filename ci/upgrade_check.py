@@ -128,13 +128,21 @@ def by_service(containers):
 
 
 def service_problems(services, containers):
-    """Services without exactly one running container that passes its health check."""
+    """Require a successful single migration job and healthy long-running services."""
     grouped = by_service(containers)
     problems = []
     for service in sorted(services):
         rows = grouped.get(service, [])
         if len(rows) != 1:
             problems.append(f"{service}: {len(rows)} containers")
+        elif service == "appflowy_migrate":
+            # A stopped migration container is expected only after one clean completion.
+            job = rows[0]
+            state = job["State"]
+            if (state["Status"] != "exited" or state["ExitCode"] != 0
+                    or state.get("OOMKilled") or job["RestartCount"]):
+                problems.append(f"{service}: expected one successful exit, got {status(job)} "
+                                f"(exit code {state['ExitCode']}, restarts {job['RestartCount']})")
         elif status(rows[0]) not in ("running", "healthy"):
             state, cause = rows[0]["State"], ""
             if state.get("OOMKilled"):
@@ -150,7 +158,8 @@ def restarted(services, before, after):
     first, second = by_service(before), by_service(after)
 
     def identity(rows):
-        return sorted((row["Id"], row["RestartCount"]) for row in rows)
+        # An explicit Compose start can reuse the container and reset its restart count.
+        return sorted((row["Id"], row["RestartCount"], row["State"].get("StartedAt")) for row in rows)
 
     return [f"{service}: restarted during the {SETTLE_SECONDS}-second watch"
             for service in sorted(services)

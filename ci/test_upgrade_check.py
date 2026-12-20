@@ -61,6 +61,17 @@ class UpgradeCheckTest(unittest.TestCase):
             "Found orphan containers",
         ])
 
+    def test_migration_job_must_complete_once_without_restarts(self):
+        service = "appflowy_migrate"
+        good = container(service, state="exited")
+        self.assertEqual(check.service_problems({service}, [good]), [])
+        for jobs in ([], [good, good], [container(service)], [container(service, state="restarting")],
+                     [container(service, state="exited", restarts=1)],
+                     [container(service, state="exited", ExitCode=1)],
+                     [container(service, state="exited", OOMKilled=True)]):
+            with self.subTest(jobs=jobs):
+                self.assertTrue(check.service_problems({service}, jobs))
+
     def test_each_service_needs_one_running_container_that_passes_its_health_check(self):
         containers = [
             container("appflowy_cloud", health="healthy"),
@@ -82,6 +93,9 @@ class UpgradeCheckTest(unittest.TestCase):
         ])
 
     def test_a_restart_or_replacement_during_the_watch_is_reported(self):
+        job = "appflowy_migrate"
+        self.assertTrue(check.restarted({job}, [container(job, state="exited", StartedAt="first")],
+                                        [container(job, state="exited", StartedAt="second")]))
         before = [container("redis"), container("nginx"), container("gotrue")]
         after = [container("redis"), container("nginx", restarts=1),
                  container("gotrue", ident="replacement")]
