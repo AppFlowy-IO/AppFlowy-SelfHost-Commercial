@@ -589,8 +589,8 @@ admin-frontend:
 
   image:
     repository: appflowyinc/admin_frontend
-    tag: "0.23.2"
-    digest: sha256:ef7deb6b923446862f66693762cd23dc7f12fb686e5ab6cea2fa278837b15776
+    tag: "0.23.3"
+    digest: sha256:8261237ef2434819a5703d28525a0f96b06517f00d1871853cd2ad50b221759f
     pullPolicy: IfNotPresent
 
   service:
