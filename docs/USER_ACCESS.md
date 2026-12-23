@@ -115,9 +115,9 @@ an allowed network.
 
 ### Resolve a signup warning
 
-An **On** switch shows the saved rule. Admin checks the running GoTrue configuration
-when either email rule is enabled. The screenshot shows sample data with both switches
-on and the hook off.
+An **On** switch shows the saved rule. Admin checks GoTrue's global signup setting
+even when both rules are off. When either email rule is on, Admin also shows any
+hook warning. The screenshot shows sample data with both switches on and the hook off.
 
 ![Admin warning with Copy settings and Check again beside the missing GoTrue configuration](assets/user-access/registration-warning.png)
 
@@ -176,8 +176,10 @@ proxy also checks requests to GoTrue, Admin and MCP, including new signups.
 1. Under **Signed-in access**, select **Manage** beside **IP restrictions**. Check
    **Your current IP** from two networks with different public addresses. If both show the
    same proxy address or the IP is unknown, fix forwarding before continuing.
-2. Use **Add my IP** and include a stable recovery network for administrators. Include the
-   egress addresses of any SCIM or MCP clients that need access.
+2. Use **Add my IP** and include a stable recovery network for administrators. After
+   changing networks, use **Refresh IP** if the previous address is already listed.
+   Include the egress addresses of any SCIM clients, MCP clients and
+   [SIEM collectors](SIEM.md) that need access.
 3. Enter one IPv4 or IPv6 address or CIDR network per line, up to 128 entries. Use a
    network prefix of /8 or longer for IPv4 and /32 or longer for IPv6. The addresses below
    are examples. Replace them with your own.
@@ -209,11 +211,10 @@ the overlay or downgrading. After removing the overlay, run `docker compose up -
 [refresh Backup](#if-you-use-backup) if enabled. The saved list remains available.
 
 If all administrators lose access, restore the trusted VPN or proxy path first. If that
-is impossible, isolate the installation and have a database administrator back up the
-`authenticated_ip_access`
-row in `af_system_config` before clearing that specific setting. Clearing it disables
-restrictions and removes the saved list. Reconfigure and verify the policy before
-reopening access.
+is impossible, isolate the installation. Have a database administrator back up and then
+delete only the row with key `authenticated_ip_access` in `af_system_config`. Deleting
+that row disables restrictions and removes the saved list. An empty or malformed value
+keeps access suspended. Reconfigure and verify the policy before reopening access.
 
 ### Other ingress configurations
 
