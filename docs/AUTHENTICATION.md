@@ -6,6 +6,10 @@ Follow the [authentication guide](https://appflowy.com/docs/Authentication) to s
 
 For this repository's environment variables and Docker Compose steps, see [OAuth providers](docker-compose.md#oauth-providers).
 
+To control who can create an account, use the domain blocklist or signup whitelist.
+To limit existing accounts and new sign-ins to specific networks, use IP restrictions.
+See [Registration and sign-in rules](USER_ACCESS.md) for the Compose setup and examples.
+
 Use the [documentation index](README.md) for deployment and feature guides. For
 provisioning, start with [SCIM setup](SCIM.md), then use [SCIM operations](SCIM_OPERATIONS.md)
 for roles, user moves, offboarding, and recovery.
