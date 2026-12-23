@@ -90,6 +90,38 @@ Commercial self-hosting helps fund the continued development, maintenance, and s
 
 ## Release Notes
 
+
+### 🚀 v0.23.3 (Latest)
+
+#### New Features
+
+- **Document recovery** — When an editor opened a damaged page, Cloud could recover readable blocks in a new version and keep a backup of the original. Authorized administrators could preview, apply and verify repairs through the Admin API.
+- **AI presentations** — The presentation API streamed progress and could retry individual slides that failed validation in automatically designed decks. PowerPoint exports kept charts editable and listed their sources and calculations in the speaker notes.
+
+#### Improvements
+
+- **Recurring database rows** — Eligible schedules continued under the workspace owner after the editor left. New rows credited AppFlowy Automation. Schedules that needed access to other databases paused until an authorized editor saved them again.
+- **CSV imports** — Server-side imports preserved leading zeros in identifiers, kept mixed values as text and could resume after interruptions. With AI enabled, the configured chat model could help distinguish categories, checkboxes and numbers.
+- **Slide design** — Automatic presentations used the brief to choose the slide count, fonts and colors. New decks no longer offered built-in palettes. The API limited additional instructions to 1,000 characters.
+- **AI search summaries** — Summaries kept matching passages from long pages even when the full text exceeded the model’s input limit.
+- **Online backups** — Backup retried reads when edits arrived out of order. An `incomplete_updates` warning flagged saved copies that could lack recent edits. Cleanup protected shared files referenced by older manifest versions.
+
+#### Bug Fixes
+
+- The Worker recovered stalled sidebar updates and missing row pages in older database copies when it could verify the original data.
+- Fixed lost select options when two compatible editors added choices at the same time. Scheduled rows stopped reusing recording IDs for undated meeting notes.
+- Fixed PDF imports that missed short captions. PDF exports honored saved database filters and rendered Chinese, Japanese and Korean text.
+- Fixed incorrect public links after site renames, unwanted tabs in published databases and missing subpages when copying published documents.
+- Fixed permission checks for moving and deleting shared pages. Inline comment notifications stopped reaching people who had lost access.
+
+#### ⚠️ Action Required
+
+- **Service order** — Start the new Workers before Cloud. Upgrade all Cloud and MCP writers before reopening documents. Repair on open can discard unsynced edits. Keep the separate Worker setting `APPFLOWY_SNAPSHOT_AUTO_REPAIR_INVALID_PARENT=false` during rollout.
+- **AI services** — Upgrade all AI replicas before assigning a meeting model. Upgrade all Cloud and AI replicas before resuming slide generation and exports.
+- **CSV privacy** — To keep type detection local, set `csv.ai_inference` to `false` in each server-side import request. With AI enabled, new imports can send ambiguous column headers and up to four sample values per column to the configured chat model by default.
+
+**Baseline:** [`2b9b2f958552f21c953a348b2c33e80b923ef86b`](https://github.com/AppFlowy-IO/AppFlowy-Cloud-Preminum/commit/2b9b2f958552f21c953a348b2c33e80b923ef86b)
+
 ### 🚀 v0.23.2 (Latest)
 
 #### New Features
@@ -119,6 +151,7 @@ Commercial self-hosting helps fund the continued development, maintenance, and s
 - **Large offline restores** — For database dumps over 100 GiB, check available staging space and pass a higher limit in bytes to `appflowy_backup recover --max-bytes`. For format 5, use the uncompressed size.
 
 **Baseline:** [`6a351910acb88c495378d6ddb95e77b6762ca39a`](https://github.com/AppFlowy-IO/AppFlowy-Cloud-Preminum/commit/6a351910acb88c495378d6ddb95e77b6762ca39a)
+
 
 ### 🚀 v0.23.1
 
