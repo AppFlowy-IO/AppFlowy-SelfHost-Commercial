@@ -98,6 +98,9 @@ services:
       # GoTrue merges these with its standard CORS request headers.
       - GOTRUE_CORS_ALLOWED_HEADERS=X-Request-Id${GOTRUE_CORS_ALLOWED_HEADERS:+,}${GOTRUE_CORS_ALLOWED_HEADERS:-}
       - GOTRUE_DISABLE_SIGNUP=${GOTRUE_DISABLE_SIGNUP:-false}
+      # The hook reads both registration policies from Cloud's database.
+      - GOTRUE_HOOK_BEFORE_USER_CREATED_ENABLED=${GOTRUE_HOOK_BEFORE_USER_CREATED_ENABLED:-false}
+      - GOTRUE_HOOK_BEFORE_USER_CREATED_URI=${GOTRUE_HOOK_BEFORE_USER_CREATED_URI:-pg-functions:///public/check_signup_whitelist}
       - GOTRUE_SITE_URL=appflowy-flutter://                           # redirected to AppFlowy application
       - GOTRUE_URI_ALLOW_LIST=** # adjust restrict if necessary
       - GOTRUE_JWT_SECRET=${GOTRUE_JWT_SECRET}                        # authentication secret

@@ -570,6 +570,102 @@ To require SAML or offer several providers for the same email domain, use
 
 SCIM provisioning, custom OIDC / OAuth providers, and LDAP sign-in are configured in the Admin console rather than through `.env`. See [SCIM Provisioning](SCIM.md), [OIDC / OAuth](OIDC.md), and [LDAP](LDAP.md). The bundled [`docker/nginx/nginx.conf`](../docker/nginx/nginx.conf) already routes `/scim` to AppFlowy Cloud and sets `X-Forwarded-For` for `/api`; if you use a customized Nginx configuration, the SCIM and LDAP guides show the exact directives to add.
 
+## Registration rules
+
+In **Admin → Users → Settings**, **Domain blocklist** blocks registrations from exact
+domains. **Signup whitelist** limits new accounts to approved domains and addresses.
+Blocked domains take priority. Use **Manage** to prepare the lists before turning them on.
+
+Both registration rules use GoTrue's pre-signup hook. Once Cloud has installed the database
+function, set these values in `.env` and run `docker compose up -d gotrue`. Check any existing
+custom hook before replacing it.
+
+```dotenv
+GOTRUE_DISABLE_SIGNUP=false
+GOTRUE_HOOK_BEFORE_USER_CREATED_ENABLED=true
+GOTRUE_HOOK_BEFORE_USER_CREATED_URI=pg-functions:///public/check_signup_whitelist
+```
+
+The default Compose hook is off. Saving a list or turning on the whitelist cannot start a
+disabled hook. When a warning appears, correct the settings and select **Check again**.
+Older GoTrue images omit hook status, so verify their configuration directly or upgrade.
+The status checks which function GoTrue is configured to call. Also verify a permitted and
+a blocked signup in a test deployment, including the database role's access to the function.
+
+## IP restrictions
+
+Use **Admin → Users → Settings → IP restrictions** to limit signed-in access to office or VPN
+addresses. This is an installation-wide setting, off by default. It covers administrators,
+existing sessions, new sign-ins, token refresh, SCIM clients, MCP and live collaboration.
+People can still read anonymous public pages. Existing tokens remain subject to their usual
+expiry and revocation rules. A person who returns to an allowed network can use a valid session.
+
+### Prepare the ingress
+
+1. Upgrade **all** Cloud and Admin instances to images that support the IP restrictions page
+   and the Cloud `/internal/ip-access` endpoint. Check your actual image revisions first.
+   Older images cannot enforce this policy and may make sign-in unavailable with the overlay.
+2. Keep GoTrue, Admin, Cloud and MCP ports private. Make sure the bundled Nginx sees the
+   public client IP as `$remote_addr`. If another load balancer terminates connections, restrict
+   [real IP processing](https://nginx.org/en/docs/http/ngx_http_realip_module.html) to its
+   exact source networks and make it overwrite client forwarding headers. A shared NAT or
+   load-balancer address can make all clients appear to be one user.
+3. Add `:docker-compose.ip-access.yml` to the end of the existing `COMPOSE_FILE` in `.env`.
+   With the standard Backup settings and `COMPOSE_PATH_SEPARATOR=:`, the line becomes
+
+   ```dotenv
+   COMPOSE_FILE=docker-compose.yml${APPFLOWY_BACKUP_PROFILE:+:docker-compose.backup.yml}:docker-compose.ip-access.yml
+   ```
+
+   The [overlay](../docker-compose.ip-access.yml) isolates forwarded IPs on an internal
+   subnet shared only by Cloud, Nginx and Admin. If `172.31.254.0/28` conflicts with an existing
+   route, set `APPFLOWY_IP_ACCESS_PROXY_SUBNET` to an unused private subnet. Keep client
+   addresses in Admin. This variable identifies the trusted proxies.
+4. From the Compose root, run `docker compose config --quiet`, then `docker compose up -d`.
+   Confirm `docker compose exec nginx nginx -t` succeeds. Leave this overlay in place during
+   upgrades and restarts.
+
+### Set and verify the allowed networks
+
+Select **Manage** next to **IP restrictions**. Check **Your current IP** from two different
+networks before enabling the restriction. If both
+show the same proxy address or the IP is unknown, correct forwarding first. Use **Add my IP**
+or enter one IPv4 or IPv6 address or network per line, up to 128 entries. Examples include
+`192.0.2.45`, `198.51.100.0/24` and `2001:db8::/48`. Use network addresses with prefixes
+of at least /8 for IPv4 and /32 for IPv6. Include the egress addresses of any SCIM or MCP
+clients that should keep working and a stable recovery network for administrators.
+
+Choose **Save list**, turn on **IP restrictions** and confirm. Cloud rejects changes that would block
+the administrator making the change. The saving instance reloads at commit and other instances
+poll every two seconds. Test login, an existing signed-in request and a WebSocket from allowed
+and excluded networks. Excluded users lose access on their next request and open collaboration
+sockets disconnect when the policy refreshes. A policy read failure suspends access until
+Cloud can read the setting again.
+
+To roll back, turn the setting off and confirm from an allowed address **before** removing the
+overlay or downgrading. If every administrator loses access, first restore the trusted VPN or
+proxy path. As a last resort a database administrator can isolate the installation, back up the
+row, and run `DELETE FROM af_system_config WHERE key = 'authenticated_ip_access';` in the Cloud
+database. This clears the saved list and disables the restriction on the next refresh.
+Reconfigure and verify the policy before reopening access.
+
+### Other ingress configurations
+
+The overlay is for Docker Compose. For other ingress configurations, including Helm and Swarm,
+implement the same checks before enabling the policy. Set Cloud's
+`APPFLOWY_IP_ACCESS_TRUSTED_PROXY_CIDRS` to the immediate trusted proxy addresses only. Replace
+`X-Forwarded-For` with one verified IP on every Cloud request, including WebSocket upgrades.
+On the private Admin service set `APPFLOWY_ADMIN_TRUST_PROXY_IP=true` only behind a proxy that
+overwrites `X-Real-IP`. Include Admin's internal source address among Cloud's trusted peers.
+
+For GoTrue, Admin, MCP and other protected routes outside Cloud, see the bundled
+[Nginx subrequest](../docker/nginx/ip-access/upstream.conf) and
+[access check](../docker/nginx/ip-access/check.conf). The proxy makes an uncached internal
+`GET /internal/ip-access` with just the verified IP, without forwarding credentials or a body.
+Cloud returns 204 on admission, 403 on denial and 503 if the decision is unavailable.
+[Nginx auth_request](https://nginx.org/en/docs/http/ngx_http_auth_request_module.html)
+only proceeds on success. Do not expose a direct route around this check.
+
 ## AI apps (MCP)
 
 The `appflowy_mcp` service lets AI apps such as Claude, ChatGPT, Cursor, Claude Code, and Codex

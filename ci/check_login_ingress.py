@@ -28,6 +28,50 @@ def exchange(port, method, path, headers=(), body=b''):
         connection.close()
 
 
+def check_ip_access(compose, cloud):
+    """Verify the opt-in proxy against a Cloud decision and the running GoTrue."""
+    cloud.write_text('''events {}
+http { access_log off; server { listen 8000;
+    location = /internal/ip-access {
+        if ($request_method != GET) { return 400; }
+        if ($http_authorization != "") { return 400; }
+        if ($http_cookie != "") { return 400; }
+        if ($http_x_forwarded_for = "") { return 400; }
+        if ($http_x_forwarded_for ~ "192.0.2.77") { return 400; }
+        return 403;
+    }
+    location / { add_header X-Fixture-Peer $http_x_forwarded_for always; return 401; }
+} }
+''')
+    compose('up', '-d', '--wait', '--no-deps', '--force-recreate', 'appflowy_cloud', 'nginx')
+    compose('exec', '-T', 'nginx', 'nginx', '-t')
+    port = int(compose('port', 'nginx', '80').strip().rsplit(':', 1)[1])
+    headers = [('X-Forwarded-For', '192.0.2.77'), ('Authorization', 'Bearer fixture'),
+               ('Cookie', 'test=fixture')]
+    for target in ('/gotrue/token?grant_type=password', '/gotrue/token?grant_type=refresh_token',
+                   '/gotrue/verify', '/gotrue/callback', '/console/login', '/mcp',
+                   '/api/mcp', '/api/mcp/token', '/api/youtube-audio'):
+        status, _ = exchange(port, 'POST', target, headers, b'{}')
+        assert status == 403, (target, status)
+    assert exchange(port, 'GET', '/_appflowy_ip_access')[0] == 404
+    for target in ('/ws/v2/workspace', '/api/auth/ldap/login', '/api/user/verify/fixture',
+                   '/api/chat', '/api/import', '/ai/'):
+        status, response = exchange(port, 'GET', target, headers)
+        peer = response.get('X-Fixture-Peer')
+        assert status == 401 and peer and '192.0.2.77' not in peer and ',' not in peer, target
+    # A 503 is an auth_request error, so the proxy must fail closed. Once the
+    # decision endpoint recovers the same route must reach the running GoTrue.
+    denied = cloud.read_text()
+    for decision, expected in [(503, 500), (204, 200)]:
+        cloud.write_text(denied.replace('return 403;', f'return {decision};'))
+        compose('exec', '-T', 'appflowy_cloud', 'nginx', '-s', 'reload')
+        until = time.monotonic() + 5
+        while exchange(port, 'GET', '/gotrue/health')[0] != expected:
+            if time.monotonic() >= until:
+                raise AssertionError(f'Unexpected proxy result for IP decision {decision}')
+            time.sleep(.1)
+
+
 def check(nginx_config):
     with tempfile.TemporaryDirectory(prefix='appflowy-login-ingress-') as tmp:
         directory = Path(tmp)
@@ -38,6 +82,7 @@ def check(nginx_config):
             shutil.copyfile(env, directory / 'docker/backup' / env.name)
         shutil.copyfile(nginx_config, directory / 'docker/nginx/nginx.conf')
         shutil.copyfile(ROOT / 'docker-compose.yml', directory / 'docker-compose.yml')
+        shutil.copyfile(ROOT / 'docker-compose.ip-access.yml', directory / 'docker-compose.ip-access.yml')
         # The Cloud probe echoes exactly the ID received at the second hop. Auth and
         # PostgreSQL use the shipped Compose definitions and pinned images.
         (directory / 'cloud.conf').write_text('''events {}
@@ -66,10 +111,11 @@ networks:
       config: !override []
 ''')
         project = 'login-test-' + uuid.uuid4().hex[:12]
+        overlays = []
 
         def compose(*args):
             command = ['docker', 'compose', '-p', project, '--env-file', '.env',
-                       '-f', 'docker-compose.yml', '-f', 'probe.yml', *args]
+                       '-f', 'docker-compose.yml', '-f', 'probe.yml', *overlays, *args]
             result = subprocess.run(command, cwd=directory, env=clean_environment(),
                                     capture_output=True, text=True, timeout=300)
             if result.returncode:
@@ -161,9 +207,11 @@ networks:
             assert all(set(e) == {'request_id', 'operation', 'status', 'time'} for e in events)
             assert re.search(r'"GET /api/ordinary HTTP/1\.1" 401 \d+ "-"', logs), (
                 'Missing redacted ordinary access record')
+            overlays.extend(['-f', 'docker-compose.ip-access.yml'])
+            check_ip_access(compose, cloud)
         finally:
             compose('down', '--volumes', '--remove-orphans')
-    print('Password, LDAP, verification, proxy outage, ID validation, CORS and log privacy passed.')
+    print('Login, proxy outage, CORS, log privacy and IP access checks passed.')
 
 
 if __name__ == '__main__':
