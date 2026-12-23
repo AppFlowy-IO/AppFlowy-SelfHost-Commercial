@@ -428,7 +428,7 @@ services:
         parallelism: 1
         order: stop-first
   appflowy_web:
-    image: appflowyinc/appflowy_web:0.22.14@sha256:f5a361496122a7dd1c307799ffadbf94a61a3c111c86cd5236991ec5af31a809
+    image: appflowyinc/appflowy_web:0.22.15@sha256:55e63ee36d9061fb750332c8c5fa4e25b5c98f0aa15a61bc833a769c8524b814
     environment:
     - APPFLOWY_BASE_URL=${APPFLOWY_BASE_URL}
     - APPFLOWY_GOTRUE_BASE_URL=${APPFLOWY_BASE_URL}/gotrue
