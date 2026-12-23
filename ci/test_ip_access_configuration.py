@@ -1,4 +1,4 @@
-"""Only the edge and Admin can forward client IPs on the private Cloud network."""
+"""Only the edge, Admin and AI can forward client IPs on the private Cloud network."""
 import json
 import subprocess
 import unittest
@@ -48,8 +48,10 @@ class IpAccessConfigurationTests(unittest.TestCase):
         services = config['services']
         members = {name for name, service in services.items()
                    if 'ip_access' in service.get('networks', {})}
-        self.assertEqual(members, {'nginx', 'admin_frontend', 'appflowy_cloud'})
-        for name in ('admin_frontend', 'appflowy_cloud', 'appflowy_mcp', 'gotrue'):
+        self.assertEqual(members, {'nginx', 'admin_frontend', 'ai', 'appflowy_cloud'})
+        self.assertEqual(services['ai']['environment']['APPFLOWY_CLOUD_SERVICE_URL'],
+                         'http://ip-access-cloud:8000')
+        for name in ('admin_frontend', 'ai', 'appflowy_cloud', 'appflowy_mcp', 'gotrue'):
             self.assertFalse(services[name].get('ports'), name)
             self.assertIn('default', services[name]['networks'])
         cloud = services['appflowy_cloud']

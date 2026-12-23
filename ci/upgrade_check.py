@@ -26,6 +26,10 @@ SWITCH = re.compile(r"APPFLOWY_[A-Z0-9_]+_PROFILE")
 COMMIT = re.compile(r"[0-9a-f]{40}")
 WARNING = re.compile(r'level=warning msg="((?:[^"\\]|\\.)*)"')
 ROUTES = ("/api/health", "/gotrue/health", "/console", "/app")
+# When Nginx denies the host by IP, check these upstreams over the private
+# Compose network. Never add the Docker host to the administrator's allowlist.
+PROTECTED_ROUTES = {"/gotrue/health": "http://gotrue:9999/health",
+                    "/console": "http://admin_frontend:3000/console"}
 BASE_URL = "http://127.0.0.1"
 WAIT_SECONDS = 900
 PULL_SECONDS = 1800
@@ -256,8 +260,19 @@ def watch(enabled):
     return second, service_problems(enabled, second) + restarted(enabled, first, second)
 
 
+def upstream_ready(path):
+    """Cloud already ships curl for its own health check. Send no credentials."""
+    try:
+        result = run("docker", "compose", "exec", "-T", "appflowy_cloud", "curl",
+                     "--noproxy", "*", "--max-time", "10", "-s", "-o", "/dev/null",
+                     "-w", "%{http_code}", PROTECTED_ROUTES[path], timeout=15)
+    except subprocess.TimeoutExpired:
+        return False
+    return result.returncode == 0 and result.stdout.strip() == "200"
+
+
 def route_problems():
-    """Routes through the installation's Nginx that do not answer 200."""
+    """Only an explicit IP denial can switch a protected probe to its upstream."""
     opener = urllib.request.build_opener(NoRedirect)
     problems = []
     for path in ROUTES:
@@ -266,6 +281,11 @@ def route_problems():
                 code = response.status
         except urllib.error.HTTPError as error:
             code = error.code
+            if (code == 403 and path in PROTECTED_ROUTES
+                    and error.headers.get_all("X-AppFlowy-IP-Status") == ["403"]):
+                if not upstream_ready(path):
+                    problems.append(f"Nginx: {path} restricted by IP and upstream check failed")
+                continue
         except OSError as error:
             code = type(error).__name__
         if code != 200:

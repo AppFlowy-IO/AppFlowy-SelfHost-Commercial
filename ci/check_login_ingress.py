@@ -51,8 +51,9 @@ http { access_log off; server { listen 8000;
     for target in ('/gotrue/token?grant_type=password', '/gotrue/token?grant_type=refresh_token',
                    '/gotrue/verify', '/gotrue/callback', '/console/login', '/mcp',
                    '/api/mcp', '/api/mcp/token', '/api/youtube-audio'):
-        status, _ = exchange(port, 'POST', target, headers, b'{}')
+        status, response = exchange(port, 'POST', target, headers, b'{}')
         assert status == 403, (target, status)
+        assert response.get_all('X-AppFlowy-IP-Status') == ['403'], target
     assert exchange(port, 'GET', '/_appflowy_ip_access')[0] == 404
     for target in ('/ws/v2/workspace', '/api/auth/ldap/login', '/api/user/verify/fixture',
                    '/api/chat', '/api/import', '/ai/'):
@@ -207,7 +208,14 @@ networks:
             assert all(set(e) == {'request_id', 'operation', 'status', 'time'} for e in events)
             assert re.search(r'"GET /api/ordinary HTTP/1\.1" 401 \d+ "-"', logs), (
                 'Missing redacted ordinary access record')
-            overlays.extend(['-f', 'docker-compose.ip-access.yml'])
+            # Docker assigns the disposable subnet. Never reserve an installation's
+            # production range for the mock decision endpoint.
+            (directory / 'ip-access-probe.yml').write_text('''networks:
+  ip_access:
+    ipam:
+      config: !override []
+''')
+            overlays.extend(['-f', 'docker-compose.ip-access.yml', '-f', 'ip-access-probe.yml'])
             check_ip_access(compose, cloud)
         finally:
             compose('down', '--volumes', '--remove-orphans')

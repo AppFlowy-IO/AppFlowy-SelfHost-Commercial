@@ -1,5 +1,5 @@
-# Use with Cloud and Admin images that support Admin > Users > Settings > IP restrictions.
-# The client networks live in Admin. This subnet identifies only the two trusted proxies.
+# Use with compatible Cloud, Admin and AI images. See docs/USER_ACCESS.md.
+# The client networks live in Admin. This subnet identifies the trusted intermediaries.
 services:
   nginx:
     networks:
@@ -25,6 +25,14 @@ services:
     environment:
       ADMIN_FRONTEND_APPFLOWY_CLOUD_URL: http://ip-access-cloud:8000
       APPFLOWY_ADMIN_TRUST_PROXY_IP: "true"
+
+  # Workspace edits return to Cloud with the user's sign-in and verified IP.
+  ai:
+    networks:
+      default: {}
+      ip_access: {}
+    environment:
+      APPFLOWY_CLOUD_SERVICE_URL: http://ip-access-cloud:8000
 
   appflowy_cloud:
     networks:

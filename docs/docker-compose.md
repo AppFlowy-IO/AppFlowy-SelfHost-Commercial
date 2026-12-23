@@ -580,7 +580,7 @@ verification and warnings.
 ## IP restrictions
 
 To limit sign-in and existing sessions by network, follow [IP restrictions](USER_ACCESS.md#ip-restrictions).
-Upgrade Cloud and Admin and configure the trusted proxy before enabling the switch.
+Upgrade Cloud, Admin and AI and configure the trusted proxy before enabling the switch.
 The [Compose overlay](../docker-compose.ip-access.yml) also protects GoTrue, Admin and MCP.
 
 ## AI apps (MCP)
