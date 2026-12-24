@@ -90,8 +90,40 @@ Commercial self-hosting helps fund the continued development, maintenance, and s
 
 ## Release Notes
 
+### 🚀 v0.23.4 (Latest)
 
-### 🚀 v0.23.3 (Latest)
+#### New Features
+
+- **AI presentation history** — The API let readers find earlier versions by source page and rate each version. Members could permanently delete versions they generated. Workspace owners could delete any version.
+- **Conditional forms** — Public forms supported follow-up questions based on earlier checkbox and choice answers. Cloud neither required nor accepted answers to hidden questions.
+
+#### Improvements
+
+- **Presentation sources** — AI could use meeting transcripts. With a vision model, it could read scanned PDFs and turn chart and table images into editable PowerPoint elements when two readings agreed.
+- **Slide review** — Cloud checked new automatic decks for claims that contradicted the figures. A vision model could also improve layouts. Setting `APPFLOWY_PRESENTATION_SECOND_LOOK=false` disabled these extra model calls.
+- **AI meetings** — Lowered the summary minimum from 200 to 100 words across transcripts and notes. A submission ID let callers recover an accepted AssemblyAI job after a lost response.
+- **Workspace backups** — Exports preserved row templates, page contents, attachments and per-view defaults. Restored templates did not start recurring jobs.
+- **Online backups** — Backup streamed PostgreSQL data to reduce temporary disk use and processed fewer items at once when PostgreSQL or Redis response times rose.
+- **Search** — The Worker could resume indexing as soon as it saved a pending snapshot. Row pages stayed searchable when indexing jobs finished out of order.
+
+#### Bug Fixes
+
+- Fixed missed row updates after reconnecting, including edits made through MCP.
+- Refreshed database permissions in open sessions after page moves and prevented unrelated database restores from dropping edits.
+- Fixed CSV imports with missing trailing cells and Notion imports that lost attachments with commas in their names.
+- PDF exports ignored obsolete filters on deleted columns and columns whose type had changed.
+
+#### ⚠️ Action Required
+
+- **Database permissions** — Before migration, check `public.af_workspace_deleted`. Roles that delete workspaces need `INSERT` and `SELECT` on `workspace_id` and `deleted_at`, plus `UPDATE` on `deleted_at`. Cleanup Workers also need `DELETE`.
+- **Deleted pages** — Cloud can remove inaccessible decks and mind maps 30 days after someone permanently deletes a source page. This includes pages deleted before the upgrade. To retain these files during upgrades or restores, set `APPFLOWY_PRESENTATION_DELETED_PAGE_DAYS=0` on Cloud before startup.
+- **Presentations** — Finish pending jobs and upgrade all Cloud and AI replicas before resuming slide generation and exports. Older Cloud replicas cannot open new automatic decks. For long requests, set the proxy read timeout on `/api/presentation/` to `1320s`.
+- **Slide API** — Assessment and generation without a template require `?compositeSlides=true`. If an edit returns `SLIDES_FROM_OLDER_VERSION`, generate a new deck. The original remains available to view and export.
+- **Meeting uploads** — For direct AssemblyAI uploads up to 500 MiB, raise the proxy body limit on `/api/meeting/{workspace_id}/v2/upload-audio-file` to allow for multipart overhead. Allow 2,000 MiB of temporary disk space per Cloud process for four concurrent uploads.
+
+**Baseline:** [`1fc7e73af21980682ac689ae4871c5afaf58b591`](https://github.com/AppFlowy-IO/AppFlowy-Cloud-Preminum/commit/1fc7e73af21980682ac689ae4871c5afaf58b591)
+
+### 🚀 v0.23.3
 
 #### New Features
 
@@ -122,7 +154,7 @@ Commercial self-hosting helps fund the continued development, maintenance, and s
 
 **Baseline:** [`2b9b2f958552f21c953a348b2c33e80b923ef86b`](https://github.com/AppFlowy-IO/AppFlowy-Cloud-Preminum/commit/2b9b2f958552f21c953a348b2c33e80b923ef86b)
 
-### 🚀 v0.23.2 (Latest)
+### 🚀 v0.23.2
 
 #### New Features
 
