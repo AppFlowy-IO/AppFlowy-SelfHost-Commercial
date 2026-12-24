@@ -33,6 +33,37 @@ class GeneratorTests(unittest.TestCase):
         self.assertIn('APPFLOWY_KEYWORD_INDEX_DIR=${APPFLOWY_KEYWORD_INDEX_DIR:-/var/lib/appflowy/keyword_index}', search)
         GENERATOR.check_parity(self.source, stack)
 
+    def test_client_access_inherits_only_optional_cloud_settings(self):
+        for as_map in (True, False):
+            with self.subTest(as_map=as_map):
+                source = copy.deepcopy(self.source)
+                if as_map:
+                    cloud = source['services']['appflowy_cloud']
+                    cloud['environment'] = GENERATOR.environment_map(cloud['environment'])
+                stack = GENERATOR.derive(source)
+                for name, service in stack['services'].items():
+                    env = GENERATOR.environment_map(service.get('environment', {}))
+                    settings = {k: v for k, v in env.items() if k.startswith('APPFLOWY_OFFICIAL_CLIENT_')}
+                    expected = {}
+                    if name in ('appflowy_cloud', 'appflowy_mcp'):
+                        expected['APPFLOWY_OFFICIAL_CLIENT_MODE'] = '${APPFLOWY_OFFICIAL_CLIENT_MODE-off}'
+                    if name == 'appflowy_cloud':
+                        expected['APPFLOWY_OFFICIAL_CLIENT_ORIGIN'] = '${APPFLOWY_BASE_URL}'
+                        expected.update(dict.fromkeys(GENERATOR.CLOUD_OPTIONAL_SETTINGS))
+                    self.assertEqual(settings, expected)
+                GENERATOR.check_parity(source, stack)
+
+    def test_optional_cloud_settings_preserve_strict_source_validation(self):
+        key = 'APPFLOWY_OFFICIAL_CLIENT_KEYS'
+        for name, contents in [('appflowy_cloud', 'UNKNOWN_UNREVIEWED'),
+                               ('appflowy_cloud', key + '=literal'),
+                               ('appflowy_cloud', key + '=${' + key + '}'),
+                               ('appflowy_cloud', key + '\n' + key),
+                               ('appflowy_mcp', key)]:
+            with self.subTest(name=name, contents=contents), patch.object(
+                    Path, 'read_text', return_value=contents), self.assertRaises(ValueError):
+                GENERATOR.source_defaults(name)
+
     def test_compose_log_collection_is_excluded_without_changing_other_cloud_settings(self):
         cloud = self.source['services']['appflowy_cloud']
         original = GENERATOR.environment_map(cloud['environment'])

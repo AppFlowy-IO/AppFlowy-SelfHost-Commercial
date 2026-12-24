@@ -1,0 +1,24 @@
+# Fragments selected via extends. These are not standalone services.
+services:
+  cloud-off: {}
+  cloud-protect: &cloud
+    environment:
+      APPFLOWY_ENROLLMENT_CONFIG_FILE: /run/secrets/client-enrollment/config.json
+    volumes:
+      - type: bind
+        source: ${APPFLOWY_CLIENT_ENROLLMENT_DIR:?Set the absolute enrollment directory}
+        target: /run/secrets/client-enrollment
+        read_only: true
+        bind:
+          create_host_path: false
+  cloud-enforce: *cloud
+  nginx-off: {}
+  nginx-protect: &nginx
+    volumes:
+      - type: bind
+        source: ./nginx/client-enrollment
+        target: /etc/nginx/appflowy-enrollment
+        read_only: true
+        bind:
+          create_host_path: false
+  nginx-enforce: *nginx

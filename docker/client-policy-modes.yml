@@ -1,0 +1,24 @@
+# Only advertise transports enabled by the matching overlays. Enforce requires native enrollment.
+services:
+  "off": &legacy
+    environment:
+      APPFLOWY_OFFICIAL_CLIENT_POLICY_NATIVE_SIGNING: "false"
+      APPFLOWY_OFFICIAL_CLIENT_POLICY_WEB_SESSION: "false"
+  off-native: *legacy
+  off-web: *legacy
+  off-native-web: *legacy
+  protect: *legacy
+  protect-native: &native
+    environment:
+      APPFLOWY_OFFICIAL_CLIENT_POLICY_NATIVE_SIGNING: "true"
+      APPFLOWY_OFFICIAL_CLIENT_POLICY_WEB_SESSION: "false"
+  protect-web:
+    environment:
+      APPFLOWY_OFFICIAL_CLIENT_POLICY_NATIVE_SIGNING: "false"
+      APPFLOWY_OFFICIAL_CLIENT_POLICY_WEB_SESSION: "true"
+  protect-native-web: &both
+    environment:
+      APPFLOWY_OFFICIAL_CLIENT_POLICY_NATIVE_SIGNING: "true"
+      APPFLOWY_OFFICIAL_CLIENT_POLICY_WEB_SESSION: "true"
+  enforce-native: *native
+  enforce-native-web: *both
