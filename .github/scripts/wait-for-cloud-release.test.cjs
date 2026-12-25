@@ -16,15 +16,15 @@ const published = {
 
 function fixture(...runs) {
   const calls = [];
-  const actions = {
-    async getWorkflowRun({ owner, repo, run_id }) {
-      calls.push([owner, repo, run_id]);
-      return { data: runs.length > 1 ? runs.shift() : runs[0] };
-    },
+  const request = async (url, options) => {
+    calls.push([url, options]);
+    const result = runs.length > 1 ? runs.shift() : runs[0];
+    if (result instanceof Error) throw result;
+    if (typeof result === 'number') return new Response(null, { status: result });
+    return Response.json(result);
   };
-  const github = { rest: { actions } };
   const wait = (event = payload) => waitForCloudRelease({
-    github, payload: event, core: { info() {} }, delay: async () => {},
+    request, payload: event, core: { info() {} }, delay: async () => {},
   });
   return { calls, wait };
 }
@@ -33,7 +33,23 @@ test('waits only for the exact publishing run, including when latest was not req
   const run = { ...published, display_title: 'Build Self-Hosted 0.23.1 - Push ☁️' };
   const f = fixture({ ...run, status: 'in_progress', conclusion: null }, run);
   await f.wait();
-  assert.deepEqual(f.calls, Array(2).fill(['AppFlowy-IO', 'AppFlowy-Docker-CI', 123]));
+  assert.equal(f.calls.length, 2);
+  for (const [url, options] of f.calls) {
+    assert.equal(url, 'https://api.github.com/repos/AppFlowy-IO/AppFlowy-Docker-CI/actions/runs/123');
+    assert.equal(new Headers(options.headers).has('authorization'), false);
+    assert.equal(options.redirect, 'error');
+  }
+});
+
+test('retries transient failures and never treats an unavailable run as success', async () => {
+  const transient = fixture(new Error('connection reset'), 502, published);
+  await transient.wait();
+  assert.equal(transient.calls.length, 3);
+  for (const status of [401, 403, 404, 429, 503]) {
+    const f = fixture(status);
+    await assert.rejects(f.wait(), new RegExp(`HTTP ${status}`));
+    assert.equal(f.calls.length, status === 503 ? 4 : 1);
+  }
 });
 
 test('rejects a different version, workflow, test build or run even when it succeeded', async () => {

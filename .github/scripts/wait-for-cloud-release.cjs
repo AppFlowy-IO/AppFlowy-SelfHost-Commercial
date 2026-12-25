@@ -5,7 +5,7 @@ const RUN_URL = /^https:\/\/github\.com\/AppFlowy-IO\/AppFlowy-Docker-CI\/action
 
 // The publisher sends its own run URL. A later build, even for the same tag,
 // cannot certify the manifests from this notification.
-module.exports = async function waitForCloudRelease({ github, core, payload, delay = sleep }) {
+module.exports = async function waitForCloudRelease({ core, payload, delay = sleep, request = fetch }) {
   const { source, source_repository: publisher, source_url: url, tag } = payload;
   const owner = 'AppFlowy-IO';
   const repo = 'AppFlowy-Docker-CI';
@@ -15,12 +15,31 @@ module.exports = async function waitForCloudRelease({ github, core, payload, del
     throw new Error('Expected a Cloud release tag and the publishing Docker CI run URL.');
   }
 
+  // This run is public. Keep the credential for cross-repository writes out of verification.
+  const endpoint = `https://api.github.com/repos/${owner}/${repo}/actions/runs/${runId}`;
+  let retries = 3;
   // Check immediately, then every ten seconds for up to five minutes.
   for (let poll = 0; poll <= 30; poll++) {
     if (poll) await delay(10000);
-    const { data: run } = await github.rest.actions.getWorkflowRun({
-      owner, repo, run_id: runId, request: { timeout: 30000 },
-    });
+    let response;
+    try {
+      response = await request(endpoint, {
+        headers: { Accept: 'application/vnd.github+json' },
+        redirect: 'error', signal: AbortSignal.timeout(30000),
+      });
+    } catch (error) {
+      if (retries === 0) throw error;
+      retries--;
+      continue;
+    }
+    if (!response.ok) {
+      if (response.status >= 500 && retries > 0) {
+        retries--;
+        continue;
+      }
+      throw new Error(`Cannot verify Docker CI run ${runId} (HTTP ${response.status}). See ${url}`);
+    }
+    const run = await response.json();
     // self_host_cloud_docker.yml puts the input tag in the run name, including
     // for test builds that would publish only a suffixed tag.
     if (run.id !== runId || run.path !== '.github/workflows/self_host_cloud_docker.yml' ||

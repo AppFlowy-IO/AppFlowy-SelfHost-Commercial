@@ -192,8 +192,10 @@ Its token must have access to AppFlowy-SelfHost-Commercial with Contents write (
 and Pull requests write. A classic token for the public deployment repository can use `public_repo`;
 a fine-grained token or GitHub App can grant the repository permissions above.
 Using an App/PAT token for PR creation allows normal deployment checks to start automatically.
-The receiver uses the existing `PUBLIC_DOCKER_CI_TOKEN` to read the publishing run in
-`AppFlowy-IO/AppFlowy-Docker-CI` during automatic Cloud updates.
+The receiver checks the exact publishing run in `AppFlowy-IO/AppFlowy-Docker-CI` through
+GitHub's public API without credentials. If it cannot verify success, the update stops.
+The separate [Docker build workflow](../.github/workflows/release-docker-build.yml)
+still needs `PUBLIC_DOCKER_CI_TOKEN` to dispatch and cancel builds in that repository.
 The workflows never print the token or require a local credential to be copied into GitHub.
 
 Repository settings must allow auto-merge. The `main` branch must require **Deployment tests**
