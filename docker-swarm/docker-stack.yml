@@ -110,7 +110,7 @@ services:
       timeout: 5s
       retries: 12
       start_period: 40s
-    image: appflowyinc/gotrue:${GOTRUE_VERSION:-0.23.2@sha256:ab57196806b202bfbdd7390f33fb4c399e3a1d96d601d1c978be025418290725}
+    image: appflowyinc/gotrue:${GOTRUE_VERSION:-0.23.4@sha256:770594c3f7a6d143f0da2ff92c8322403b046f10eeaeba73cdd8037514f088da}
     environment:
     - GOTRUE_ADMIN_EMAIL=${GOTRUE_ADMIN_EMAIL}
     - GOTRUE_ADMIN_PASSWORD=${GOTRUE_ADMIN_PASSWORD}
@@ -213,7 +213,7 @@ services:
     - AI_ENABLED=${AI_ENABLED:-true}
     - SIGNUP_WHITELIST_ENABLED=${SIGNUP_WHITELIST_ENABLED:-false}
     - GUEST_INVITES_REQUIRE_ADMIN_APPROVAL=${GUEST_INVITES_REQUIRE_ADMIN_APPROVAL:-false}
-    image: appflowyinc/appflowy_cloud:0.23.2@sha256:4bbcb4040d2fc2bed0e98f35df7346a29b88d5f7e560b919d15c18249a47c2c0
+    image: appflowyinc/appflowy_cloud:0.23.4@sha256:99bab3b6339b99f9bc0d897df7019a69433582cb1f46b091df4e6eaf23dce712
     healthcheck:
       test: curl --fail http://127.0.0.1:8000/api/health || exit 1
       interval: 5s
@@ -238,7 +238,7 @@ services:
         parallelism: 1
         order: stop-first
   ai:
-    image: appflowyinc/appflowy_ai:0.23.2@sha256:ec1f6219d050264b0e8df12397b55a6cf6d69408df35822cd253f108b0862adb
+    image: appflowyinc/appflowy_ai:0.23.4@sha256:7a384c483ea958c253770d114eb2334dc5930ea0cfe7a6b30dbfc5eb6c1d63c2
     environment:
     - APPFLOWY_S3_BUCKET=${APPFLOWY_S3_BUCKET}
     - AI_REDIS_URL=${APPFLOWY_REDIS_URI}
@@ -280,7 +280,7 @@ services:
         parallelism: 1
         order: stop-first
   appflowy_worker:
-    image: appflowyinc/appflowy_worker:0.23.2@sha256:9a5b8903b17ee2095ea7a4a57150b440a3c4c94f1264e6b72add689f7d421542
+    image: appflowyinc/appflowy_worker:0.23.4@sha256:2da42141550bfc8153534232dbdf7a0b8940488926eb8f00f4de4ecf0ee6b920
     environment:
     - APPFLOWY_S3_BUCKET=${APPFLOWY_S3_BUCKET}
     - APPFLOWY_WORKER_REDIS_URL=${APPFLOWY_WORKER_REDIS_URL:-redis://redis:6379}
@@ -310,7 +310,7 @@ services:
         parallelism: 1
         order: stop-first
   appflowy_search:
-    image: appflowyinc/appflowy_search:0.23.2@sha256:beaff6094ab2970ea0c66dabefa5fed4fa05270faea9552962705bb55646e05e
+    image: appflowyinc/appflowy_search:0.23.4@sha256:b82f61f8dcbeb307da865720d27e8aa7d16b218a2a387b525d0bf4afa9f07841
     environment:
     - APPFLOWY_S3_BUCKET=${APPFLOWY_S3_BUCKET}
     - APPFLOWY_SEARCH_REDIS_URL=${APPFLOWY_REDIS_URI}
@@ -372,7 +372,7 @@ services:
       mcp_proxy:
         aliases:
         - mcp-ingress
-    image: appflowyinc/appflowy_mcp:${APPFLOWY_MCP_VERSION:-0.23.2@sha256:50a89a41c9bf4463d706fef667f3015c8d52b59929d512203659d3c3dedf7c57}
+    image: appflowyinc/appflowy_mcp:${APPFLOWY_MCP_VERSION:-0.23.4@sha256:661333a901e07d5c79c108c688199b74cf6b33f80cb9da18a6694befe9abb76f}
     environment:
     - APPFLOWY_S3_BUCKET=${APPFLOWY_S3_BUCKET}
     - APPFLOWY_REDIS_URI=${APPFLOWY_REDIS_URI}
