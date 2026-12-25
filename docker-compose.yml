@@ -98,6 +98,9 @@ services:
       # GoTrue merges these with its standard CORS request headers.
       - GOTRUE_CORS_ALLOWED_HEADERS=X-Request-Id${GOTRUE_CORS_ALLOWED_HEADERS:+,}${GOTRUE_CORS_ALLOWED_HEADERS:-}
       - GOTRUE_DISABLE_SIGNUP=${GOTRUE_DISABLE_SIGNUP:-false}
+      # The hook reads both registration policies from Cloud's database.
+      - GOTRUE_HOOK_BEFORE_USER_CREATED_ENABLED=${GOTRUE_HOOK_BEFORE_USER_CREATED_ENABLED:-false}
+      - GOTRUE_HOOK_BEFORE_USER_CREATED_URI=${GOTRUE_HOOK_BEFORE_USER_CREATED_URI:-pg-functions:///public/check_signup_whitelist}
       - GOTRUE_SITE_URL=appflowy-flutter://                           # redirected to AppFlowy application
       - GOTRUE_URI_ALLOW_LIST=** # adjust restrict if necessary
       - GOTRUE_JWT_SECRET=${GOTRUE_JWT_SECRET}                        # authentication secret
@@ -212,11 +215,9 @@ services:
       - APPFLOWY_SEARCH_REQUEST_TIMEOUT_SECS=${APPFLOWY_SEARCH_REQUEST_TIMEOUT_SECS:-10}
       # Before Admin saves a setting, Cloud, AI, Worker and Search read the same fallback.
       - AI_ENABLED=${AI_ENABLED:-true}
-      # SIGNUP_WHITELIST_ENABLED=true requires GOTRUE_DISABLE_SIGNUP=false on
-      # the gotrue service. The whitelist is enforced by GoTrue's
-      # BeforeUserCreated PG hook, which never runs when signup is globally
-      # disabled — leaving the whitelist a no-op. Set GOTRUE_DISABLE_SIGNUP=false
-      # and rely on the whitelist + invitations to gate who can sign up.
+      # This sets the initial Cloud whitelist policy. Both email rules require
+      # GoTrue's before-user-created hook for registration, which defaults to off.
+      # Configure the hook and lists before reopening signup. See docs/USER_ACCESS.md.
       - SIGNUP_WHITELIST_ENABLED=${SIGNUP_WHITELIST_ENABLED:-false}
       - GUEST_INVITES_REQUIRE_ADMIN_APPROVAL=${GUEST_INVITES_REQUIRE_ADMIN_APPROVAL:-false}
       # No collector dependency or startup probe when server logs are disabled.

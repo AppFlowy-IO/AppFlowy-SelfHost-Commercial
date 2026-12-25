@@ -9,6 +9,8 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_FILES = (
     'deploy.env', 'docker-compose.yml', 'docker-compose.backup.yml',
+    'docker-compose.ip-access.yml', 'docker/nginx/ip-access/upstream.conf',
+    'docker/nginx/ip-access/check.conf',
     'docker/nginx/nginx.conf', 'docker/nginx/ssl/certificate.crt',
     'docker/nginx/ssl/private_key.key', 'docker-swarm/docker-stack.yml',
     'docker-swarm/docker-stack.backup.yml', 'docker-swarm/mcp-env.sh',

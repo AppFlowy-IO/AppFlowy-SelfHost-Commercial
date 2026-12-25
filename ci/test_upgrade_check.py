@@ -1,5 +1,8 @@
 """The self-hosted upgrade check reports an outdated `.env` and services that do not come up."""
 import unittest
+from email.message import Message
+from unittest.mock import patch
+from urllib.error import HTTPError
 
 import upgrade_check as check
 
@@ -17,6 +20,30 @@ def container(service, state="running", health=None, restarts=0, ident=None, **d
 
 
 class UpgradeCheckTest(unittest.TestCase):
+    def routes(self, path, decision=None, upstream="200"):
+        headers = Message()
+        if decision:
+            headers["X-AppFlowy-IP-Status"] = decision
+        denied = HTTPError(check.BASE_URL + path, 403, "Forbidden", headers, None)
+        with patch.object(check, "ROUTES", (path,)), patch.object(
+                check.urllib.request, "build_opener") as opener, patch.object(check, "run") as run:
+            opener.return_value.open.side_effect = denied
+            run.return_value.returncode = 0
+            run.return_value.stdout = upstream
+            return check.route_problems(), run
+
+    def test_only_a_confirmed_ip_denial_checks_the_private_upstream(self):
+        for path, address in check.PROTECTED_ROUTES.items():
+            problems, run = self.routes(path, "403")
+            self.assertEqual(problems, [])
+            self.assertEqual(run.call_args.args[-1], address)
+            self.assertTrue(self.routes(path, "403", "503")[0])
+        for path, decision in [("/console", None), ("/gotrue/health", "204"),
+                               ("/api/health", "403"), ("/app", "403")]:
+            problems, run = self.routes(path, decision)
+            self.assertTrue(problems)
+            run.assert_not_called()
+
     def test_only_a_full_commit_hash_is_accepted(self):
         commit = "0123456789abcdef0123456789abcdef01234567"
         self.assertEqual(check.requested_commit(f" {commit}\n"), commit)

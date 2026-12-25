@@ -570,6 +570,19 @@ To require SAML or offer several providers for the same email domain, use
 
 SCIM provisioning, custom OIDC / OAuth providers, and LDAP sign-in are configured in the Admin console rather than through `.env`. See [SCIM Provisioning](SCIM.md), [OIDC / OAuth](OIDC.md), and [LDAP](LDAP.md). The bundled [`docker/nginx/nginx.conf`](../docker/nginx/nginx.conf) already routes `/scim` to AppFlowy Cloud and sets `X-Forwarded-For` for `/api`; if you use a customized Nginx configuration, the SCIM and LDAP guides show the exact directives to add.
 
+## Registration rules
+
+Use **Admin → Users → Settings** to block specific email domains or allow only approved
+domains and addresses. Both controls require the [GoTrue signup hook](USER_ACCESS.md#configure-gotrue-once).
+See [registration rules and examples](USER_ACCESS.md#registration-rules) for precedence,
+verification and warnings.
+
+## IP restrictions
+
+To limit sign-in and existing sessions by network, follow [IP restrictions](USER_ACCESS.md#ip-restrictions).
+Upgrade Cloud, Admin and AI and configure the trusted proxy before enabling the switch.
+The [Compose overlay](../docker-compose.ip-access.yml) also protects GoTrue, Admin and MCP.
+
 ## AI apps (MCP)
 
 The `appflowy_mcp` service lets AI apps such as Claude, ChatGPT, Cursor, Claude Code, and Codex

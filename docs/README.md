@@ -32,6 +32,7 @@ keeps workspace users and groups synchronized; sign-in is configured separately.
 
 | Task | Guide |
 | --- | --- |
+| Block email domains, approve signups or restrict signed-in access by IP | [Registration and sign-in rules](USER_ACCESS.md) |
 | Configure OIDC / OAuth sign-in | [OIDC](OIDC.md) |
 | Configure SAML sign-in | [Microsoft Entra ID](Entra_ID_SAML.md) · [Okta](OKTA_SAML.md) |
 | Verify a domain, require SAML, manage sessions or restrict workspace creation | [Managed domains](MANAGED_DOMAINS.md) |

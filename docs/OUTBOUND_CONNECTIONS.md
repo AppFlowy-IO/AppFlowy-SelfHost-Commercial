@@ -67,7 +67,7 @@ Check sign-in services and backups separately. They use their own network settin
 | --- | --- | --- |
 | Desktop updates | **Admin → Desktop updates → Enable auto update** | `api.github.com`, `github.com` and GitHub release download hosts |
 | Remote images in PDF exports | In **Admin → Environment**, turn on `APPFLOWY_PDF_EXPORT_REMOTE_IMAGES_ENABLED`. | Trusted image hosts linked in your pages |
-| Disposable email domains | In **Admin → Environment**, set `APPFLOWY_DISPOSABLE_DOMAINS_URL` to the URL of a trusted list. | Your list source |
+| [Disposable email domains](USER_ACCESS.md#domain-blocklist) | In **Admin → Environment**, set `APPFLOWY_DISPOSABLE_DOMAINS_URL` to the URL of a trusted list. | Your list source |
 | Invitations and notifications | In **Admin → Environment**, turn off `APPFLOWY_MAILER_ENABLED` to stop mail without removing your SMTP settings. | Your configured SMTP host and port |
 | Sign-in and recovery emails | Set `GOTRUE_SMTP_HOST` separately. Leave it empty to disable these emails. | Your sign-in mail relay |
 | [AI models](MODEL_CONFIG.md) and [AI Meeting](AI_MEETING_CONFIG.md) | **Admin → Settings → AI Settings → Enable AI Features** | Your model and transcription providers |

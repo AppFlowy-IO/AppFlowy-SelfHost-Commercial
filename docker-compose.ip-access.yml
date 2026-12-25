@@ -1,0 +1,50 @@
+# Use with compatible Cloud, Admin and AI images. See docs/USER_ACCESS.md.
+# The client networks live in Admin. This subnet identifies the trusted intermediaries.
+services:
+  nginx:
+    networks:
+      ip_access: {}
+    volumes:
+      - type: bind
+        source: ./docker/nginx/ip-access/upstream.conf
+        target: /etc/nginx/ip-access/upstream.conf
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./docker/nginx/ip-access/check.conf
+        target: /etc/nginx/ip-access/check.conf
+        read_only: true
+        bind:
+          create_host_path: false
+
+  admin_frontend:
+    networks:
+      default: {}
+      ip_access: {}
+    environment:
+      ADMIN_FRONTEND_APPFLOWY_CLOUD_URL: http://ip-access-cloud:8000
+      APPFLOWY_ADMIN_TRUST_PROXY_IP: "true"
+
+  # Workspace edits return to Cloud with the user's sign-in and verified IP.
+  ai:
+    networks:
+      default: {}
+      ip_access: {}
+    environment:
+      APPFLOWY_CLOUD_SERVICE_URL: http://ip-access-cloud:8000
+
+  appflowy_cloud:
+    networks:
+      default: {}
+      ip_access:
+        aliases: [ip-access-cloud]
+    environment:
+      APPFLOWY_IP_ACCESS_TRUSTED_PROXY_CIDRS: ${APPFLOWY_IP_ACCESS_PROXY_SUBNET:-172.31.254.0/28}
+
+networks:
+  ip_access:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${APPFLOWY_IP_ACCESS_PROXY_SUBNET:-172.31.254.0/28}
