@@ -658,6 +658,17 @@ Recreate `appflowy_mcp` after changing these `.env` settings (and `appflowy_clou
 email lists); changes made in Admin apply without a restart. Users can always revoke their own
 connections from Settings → MCP.
 
+### Presentation tools
+
+Upgrade Cloud, AI and MCP together to versions that support presentations. Compose and
+Swarm give MCP the private Cloud address `http://appflowy_cloud:8000` through
+`APPFLOWY_PRESENTATION_API_URL`. MCP uses it for presentation tools. The public MCP
+origin stays the same.
+
+Each process allows four concurrent presentation jobs per stage by default. To change
+that limit, set `APPFLOWY_PRESENTATION_MAX_CONCURRENT_JOBS` to a whole number from 1 to 16
+in `.env` and recreate `appflowy_cloud`, `ai` and `appflowy_mcp` together.
+
 ### Shared spaces in saved chats
 
 AppFlowy AI can list up to 100 shared space names in a saved, workspace-wide chat.
@@ -667,7 +678,8 @@ in the chat. The tool becomes available automatically when AI and MCP share a va
 
 **Before upgrading**, check this key in `.env`. An existing key takes effect even if you
 previously turned the tool off. A malformed nonblank key prevents AI and MCP from starting.
-Leave the key blank to run without the tool. [Chat page mentions](SEARCH_CONFIG.md#chat-page-mentions),
+Leave the key blank to run without private saved-chat tools, including presentations on
+supported releases. [Chat page mentions](SEARCH_CONFIG.md#chat-page-mentions),
 [writing with selected documents](SEARCH_CONFIG.md#writing-with-selected-documents)
 and external MCP clients work without this key.
 

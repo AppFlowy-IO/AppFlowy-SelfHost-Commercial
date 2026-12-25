@@ -74,6 +74,9 @@ spec:
             # host, and serves only with a One, Team or Enterprise license.
             - name: APPFLOWY_BASE_URL
               value: {{ include "appflowy.baseUrl" . | quote }}
+            {{- include "appflowy.presentationConcurrency.env" . | nindent 12 }}
+            - name: APPFLOWY_PRESENTATION_API_URL
+              value: {{ printf "http://%s.%s.svc.cluster.local:%v" (include "appflowy.cloud.fullname" .) .Release.Namespace (index .Values "appflowy-cloud" "service" "port" | default 8000) | quote }}
             # AppFlowy Web serves the browser consent page at /oauth/mcp/authorize.
             - name: APPFLOWY_WEB_URL
               value: {{ include "appflowy.webUrl" . | quote }}

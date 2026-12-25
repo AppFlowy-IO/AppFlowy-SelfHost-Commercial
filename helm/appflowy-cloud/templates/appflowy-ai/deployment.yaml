@@ -47,6 +47,7 @@ spec:
             # AI Server configuration
             - name: AI_SERVER_PORT
               value: {{ $ai.service.port | quote }}
+            {{- include "appflowy.presentationConcurrency.env" . | nindent 12 }}
 
             # Default AI models
             - name: DEFAULT_AI_MODEL

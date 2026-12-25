@@ -186,6 +186,7 @@ services:
       - APPFLOWY_DATABASE_MAX_CONNECTIONS=${APPFLOWY_DATABASE_MAX_CONNECTIONS}
       - AI_SERVER_HOST=${AI_SERVER_HOST}
       - AI_SERVER_PORT=${AI_SERVER_PORT}
+      - APPFLOWY_PRESENTATION_MAX_CONCURRENT_JOBS=${APPFLOWY_PRESENTATION_MAX_CONCURRENT_JOBS:-4}
       - AI_OPENAI_API_KEY=${AI_OPENAI_API_KEY}
       - APPFLOWY_WEB_URL=${APPFLOWY_WEB_URL:-${APPFLOWY_BASE_URL}}
       - APPFLOWY_BASE_URL=${APPFLOWY_BASE_URL}
@@ -260,6 +261,7 @@ services:
       - APPFLOWY_OUTBOUND_OFF=${APPFLOWY_OUTBOUND_OFF:-false}
       - AI_SERVER_PORT=${AI_SERVER_PORT}
       - AI_ENABLED=${AI_ENABLED:-true}
+      - APPFLOWY_PRESENTATION_MAX_CONCURRENT_JOBS=${APPFLOWY_PRESENTATION_MAX_CONCURRENT_JOBS:-4}
       - OPENAI_API_KEY=${AI_OPENAI_API_KEY}
       - DEFAULT_AI_MODEL=gpt-4.1-mini # Make sure the model is available in your OpenAI account
       - DEFAULT_AI_COMPLETION_MODEL=gpt-4.1-mini # Make sure the model is available in your OpenAI account
@@ -409,6 +411,8 @@ services:
       - APPFLOWY_APPLICATION_HOST=[::]
       - APPFLOWY_APPLICATION_PORT=8002
       - APPFLOWY_AI_MCP_CLIENT_SECRET=${APPFLOWY_AI_MCP_CLIENT_SECRET:-}
+      - APPFLOWY_PRESENTATION_API_URL=http://appflowy_cloud:8000
+      - APPFLOWY_PRESENTATION_MAX_CONCURRENT_JOBS=${APPFLOWY_PRESENTATION_MAX_CONCURRENT_JOBS:-4}
       # Public origin without /mcp, and the OAuth issuer. When blank, MCP falls back to
       # APPFLOWY_BASE_URL, the same-domain default, for its own origin; Cloud does not, and then
       # advertises no MCP to Web and Desktop.

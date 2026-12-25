@@ -36,6 +36,21 @@ class McpConfigurationTests(unittest.TestCase):
         services = self.compose_services(file, **values)
         return services['appflowy_cloud']['environment'], services['appflowy_mcp']['environment']
 
+    def test_presentation_tools_use_private_cloud_and_a_shared_limit(self):
+        limit = 'APPFLOWY_PRESENTATION_MAX_CONCURRENT_JOBS'
+        url = 'APPFLOWY_PRESENTATION_API_URL'
+        for file in COMPOSE_FILES:
+            for values, expected in (({}, '4'), ({limit: ''}, '4'), ({limit: '12'}, '12')):
+                with self.subTest(file=file, values=values):
+                    services = self.compose_services(file, **values)
+                    for name in ('appflowy_cloud', 'ai', 'appflowy_mcp'):
+                        env = services[name]['environment']
+                        self.assertEqual(env[limit], expected, name)
+                        if name == 'appflowy_mcp':
+                            self.assertEqual(env[url], 'http://appflowy_cloud:8000')
+                        else:
+                            self.assertNotIn(url, env, name)
+
     def test_saved_chat_tool_uses_the_private_service_and_scopes_its_settings(self):
         removed_flag = 'APPFLOWY_AI_MCP_ENABLED'
         key = 'APPFLOWY_AI_MCP_CLIENT_SECRET'
