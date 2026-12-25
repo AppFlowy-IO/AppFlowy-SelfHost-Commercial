@@ -46,11 +46,9 @@ jobs:
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         timeout-minutes: 6
         with:
-          github-token: ${{ secrets.PUBLIC_DOCKER_CI_TOKEN }}
-          retries: 3
           script: |
             const waitForCloudRelease = require('./.github/scripts/wait-for-cloud-release.cjs');
-            await waitForCloudRelease({ github, core, payload: context.payload.client_payload });
+            await waitForCloudRelease({ core, payload: context.payload.client_payload });
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

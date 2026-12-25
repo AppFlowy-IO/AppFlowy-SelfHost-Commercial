@@ -372,6 +372,7 @@ class WorkflowImageSelectionTests(unittest.TestCase):
         wait = next(step for step in steps if 'wait-for-cloud-release.cjs' in step.get('with', {}).get('script', ''))
         self.assertEqual(wait['if'], "github.event_name == 'repository_dispatch' && github.event.client_payload.source == 'cloud'")
         self.assertNotIn('continue-on-error', wait)
+        self.assertNotIn('PUBLIC_DOCKER_CI_TOKEN', str(wait))
         self.assertLess(steps.index(wait), next(i for i, step in enumerate(steps) if step.get('id') == 'update'))
 
     def test_update_prs_enable_auto_merge_only_when_the_updater_allows_it(self):
