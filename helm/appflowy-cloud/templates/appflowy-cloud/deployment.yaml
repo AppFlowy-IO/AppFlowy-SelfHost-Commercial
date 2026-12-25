@@ -188,6 +188,7 @@ spec:
             {{- end }}
             {{- end }}
 
+            {{- include "appflowy.presentationConcurrency.env" . | nindent 12 }}
             # Web URL
             - name: APPFLOWY_BASE_URL
               value: {{ include "appflowy.baseUrl" . | quote }}

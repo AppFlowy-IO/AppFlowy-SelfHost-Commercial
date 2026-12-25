@@ -41,6 +41,24 @@ class McpChartTests(unittest.TestCase):
         return next(item for item in documents if item['kind'] == 'Ingress'
                     and item['metadata']['name'] == 'appflowy-ci-mcp')
 
+    def test_presentation_tools_use_the_cloud_service_and_a_shared_limit(self):
+        limit = 'global.ai.presentationMaxConcurrentJobs'
+        for overrides, expected in (((), '4'), ((limit + '=1',), '1'), ((limit + '=16',), '16')):
+            with self.subTest(limit=expected):
+                documents = self.render(('appflowy-ai.enabled=true', 'appflowy-cloud.service.port=8123',
+                                         *overrides), files=('--namespace', 'team'))
+                for name in ('cloud', 'ai', 'mcp'):
+                    env = self.environment(documents, name)
+                    self.assertEqual(env['APPFLOWY_PRESENTATION_MAX_CONCURRENT_JOBS'], expected, name)
+                    if name == 'mcp':
+                        self.assertEqual(env['APPFLOWY_PRESENTATION_API_URL'],
+                                         'http://appflowy-ci-cloud.team.svc.cluster.local:8123')
+                    else:
+                        self.assertNotIn('APPFLOWY_PRESENTATION_API_URL', env)
+        for invalid in ('0', '17', '2.5', 'invalid'):
+            with self.subTest(invalid=invalid):
+                self.assertIn(limit, self.render(strings=(limit + '=' + invalid,), success=False))
+
     def test_gotrue_and_mcp_share_the_session_audience(self):
         for audience in ('', 'custom-tenant'):
             with self.subTest(audience=audience):

@@ -424,6 +424,16 @@ AppFlowy AI internal URL
 http://{{ include "appflowy.fullname" . }}-ai:{{ index .Values "appflowy-ai" "service" "port" | default 5001 }}
 {{- end }}
 
+{{/* Older releases have no global.ai map when upgrading with --reuse-values. */}}
+{{- define "appflowy.presentationConcurrency.env" -}}
+{{- $limit := dig "ai" "presentationMaxConcurrentJobs" 4 .Values.global | toString | trim -}}
+{{- if not (regexMatch "^([1-9]|1[0-6])$" $limit) -}}
+{{- fail "global.ai.presentationMaxConcurrentJobs must be a whole number from 1 to 16" -}}
+{{- end -}}
+- name: APPFLOWY_PRESENTATION_MAX_CONCURRENT_JOBS
+  value: {{ $limit | quote }}
+{{- end }}
+
 {{/*
 An MCP public origin from a value, trimmed and without trailing slashes; empty when unset. Fails
 the render unless it is an http(s) origin without a path, query, fragment or credentials, the

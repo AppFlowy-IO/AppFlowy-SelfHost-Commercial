@@ -251,6 +251,7 @@ authentication, and route the same paths yourself.
 | `appflowy-mcp.enabled` | `true`. Bundled MCP requires `appflowy-cloud.enabled=true` for migrations and readiness. `false` removes MCP's Deployment, Service, Ingress and NetworkPolicy port. Unless `publicBaseUrl` names an MCP service deployed elsewhere, Cloud then gets no `APPFLOWY_MCP_BASE_URL` and advertises no MCP (it never falls back to its own origin), so AppFlowy Web and Desktop hide their MCP settings and the Admin console's MCP page shows no endpoint. Turning MCP off on that page does not hide MCP in Web or Desktop. |
 | `appflowy-mcp.config.publicBaseUrl` | Empty, meaning `global.scheme://global.domain`. Must be an http(s) origin without `/mcp` or another path. MCP, Cloud and AppFlowy Web all use it. It is the OAuth issuer: changing it makes every connected AI app reconnect. The chart's Ingress always routes `global.domain`. With `enabled=false`, set it to the origin of an MCP service deployed outside this chart: Cloud and Web advertise it, and Cloud also receives `oauthIpRateLimitPerMinute` and the email allowlists, which must match that service's own settings. |
 | `global.webUrl` | Public Web URL for browser consent. Empty uses the API origin. |
+| `global.ai.presentationMaxConcurrentJobs` | `4`. Use a whole number from 1 to 16. Each Cloud, AI and MCP pod applies this limit per presentation stage. |
 | `appflowy-mcp.config.corsAllowedOrigins` | Empty derives the Web origin, including any non-default port. Set a complete comma-separated list to allow additional browser origins. |
 | `appflowy-mcp.config.trustedProxyCidrs` | Empty uses the socket peer. Set the ingress controller's actual source CIDRs to apply the OAuth rate limit per client and record client addresses in the audit log. Until configured, clients behind a controller share its budget. |
 | `appflowy-mcp.config.outerProxyCidrs` | Optional CIDRs for additional trusted hops when the ingress controller appends to `X-Forwarded-For`. |
@@ -263,6 +264,10 @@ authentication, and route the same paths yourself.
 | `appflowy-mcp.terminationGracePeriodSeconds` | `90`. On shutdown MCP ends its `GET /mcp` streams at once, then waits up to 75 seconds for requests in flight (its 60-second request timeout plus 5), its policy watchers and its audit queue (5 each); the chart refuses to render 75 or less. |
 | `appflowy-mcp.metrics` | Off. MCP always serves `/metrics` on its Service port (in-flight and SSE saturation, rate-limit denials, policy state); the MCP Ingress never publishes it. `metrics.enabled` with `metrics.serviceMonitor.enabled` emits a ServiceMonitor, as the metrics overlays below do. |
 | `appflowy-mcp.resources` / `replicaCount` | 50m/128Mi requests, 500m/512Mi limits, one replica. Backup requires one replica. |
+
+With compatible images, MCP uses `APPFLOWY_PRESENTATION_API_URL` to reach the bundled
+Cloud Service for presentation tools. The chart derives the URL from the release namespace
+and Cloud Service port. Upgrade Cloud, AI and MCP together.
 
 MCP's search tools use the bundled Search Service when `appflowy-search.enabled` is true. Remote AI
 apps such as claude.ai and ChatGPT need a public HTTPS origin with a trusted certificate. With

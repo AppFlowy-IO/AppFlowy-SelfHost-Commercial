@@ -73,6 +73,10 @@ global:
     # Presigned URL endpoint (external access)
     presignedUrlEndpoint: ""
 
+  ai:
+    # Concurrent presentation jobs per stage in each Cloud, AI and MCP pod (1 to 16).
+    presentationMaxConcurrentJobs: 4
+
   # JWT configuration shared by GoTrue, AppFlowy Cloud and MCP
   jwt:
     secret: "hello456"  # MUST be set - authentication will fail without this
