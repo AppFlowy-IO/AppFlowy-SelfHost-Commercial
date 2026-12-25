@@ -1,0 +1,59 @@
+{{- $cloud := index .Values "appflowy-cloud" -}}
+{{- if (default dict $cloud.migrationJob).enabled }}
+{{- if not $cloud.enabled }}{{ fail "migrationJob requires appflowy-cloud.enabled=true" }}{{ end }}
+# A regular Job can wait for the GoTrue service and secrets installed by this revision.
+# Keep the failed Job inspectable. An explicit Helm upgrade creates a new revision.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ printf "%s-migrate-%d" (include "appflowy.fullname" . | trunc 40 | trimSuffix "-") .Release.Revision }}
+  labels:
+    {{- include "appflowy.labels" . | nindent 4 }}
+    app.kubernetes.io/component: appflowy-migrate
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: {{ $cloud.migrationJob.activeDeadlineSeconds | default 1800 }}
+  template:
+    metadata:
+      labels:
+        {{- include "appflowy.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: appflowy-migrate
+    spec:
+      {{- include "appflowy.imagePullSecrets" . | nindent 6 }}
+      serviceAccountName: {{ include "appflowy.serviceAccountName" . }}
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      initContainers:
+        - name: wait-for-gotrue
+          image: {{ include "appflowy.image" (dict "Values" .Values "image" .Values.gotrue.image) | quote }}
+          command: [sh, -ec]
+          args:
+            - until curl --fail --silent --max-time 5 {{ include "appflowy.gotrue.internalUrl" . }}/health >/dev/null; do sleep 2; done
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+      containers:
+        - name: appflowy-migrate
+          image: {{ include "appflowy.image" (dict "Values" .Values "image" $cloud.image) | quote }}
+          imagePullPolicy: {{ $cloud.image.pullPolicy }}
+          command: ["/usr/local/bin/appflowy-migrate", "upgrade"]
+          env:
+            {{- include "appflowy.migrationDatabase" . | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          resources:
+            {{- toYaml $cloud.resources | nindent 12 }}
+      {{- with $cloud.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $cloud.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $cloud.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

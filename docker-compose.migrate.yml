@@ -1,0 +1,43 @@
+# Opt in only with a release that includes /usr/local/bin/appflowy-migrate.
+# See docs/docker-compose.md for the maintenance and retry procedure.
+services:
+  appflowy_migrate:
+    # Reuse the exact pinned release, including future image updates. Import no runtime
+    # secrets, restore selections, health probes or application entrypoint.
+    extends:
+      file: docker-compose.yml
+      service: appflowy_cloud
+    env_file: !reset []
+    environment: !override
+      APPFLOWY_DATABASE_URL: ${APPFLOWY_DATABASE_URL:?APPFLOWY_DATABASE_URL is required}
+    entrypoint: ["/usr/local/bin/appflowy-migrate"]
+    command: ["upgrade"]
+    restart: "no"
+    healthcheck: !override
+      disable: true
+    depends_on:
+      gotrue:
+        condition: service_healthy
+
+  appflowy_cloud:
+    environment:
+      APPFLOWY_MIGRATION_MODE: verify
+    depends_on:
+      appflowy_migrate: &migrated
+        condition: service_completed_successfully
+
+  appflowy_worker:
+    depends_on:
+      appflowy_migrate: *migrated
+
+  appflowy_search:
+    depends_on:
+      appflowy_migrate: *migrated
+
+  appflowy_mcp:
+    depends_on:
+      appflowy_migrate: *migrated
+
+  ai:
+    depends_on:
+      appflowy_migrate: *migrated

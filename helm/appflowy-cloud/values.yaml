@@ -355,6 +355,10 @@ appflowy-backup:
 appflowy-cloud:
   enabled: true
   replicaCount: 1
+  # Requires a Cloud release that ships appflowy-migrate. See the upgrade procedure.
+  migrationJob:
+    enabled: false
+    activeDeadlineSeconds: 1800
 
   image:
     repository: appflowyinc/appflowy_cloud

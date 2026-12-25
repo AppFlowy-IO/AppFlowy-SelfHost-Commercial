@@ -140,6 +140,68 @@ COMPOSE_FILE=docker-compose.yml${APPFLOWY_BACKUP_PROFILE:+:docker-compose.backup
 Compose reports no error when these lines are wrong. The service does not start, and Admin shows
 **The log collector is unavailable**, or the Backup controls are unavailable.
 
+## Managed database upgrades
+
+**Requires a matching Cloud release with `/usr/local/bin/appflowy-migrate` and verify-only
+startup. Leave this off with the current 0.23.2 images.** Ordinary installations continue to
+apply migrations at Cloud startup. Use this optional procedure to check an existing installation
+before downtime and to keep a failed migration from restarting automatically.
+
+1. Confirm the supported release path and test recovery from a recent backup, including
+   attachments. Finish any running backup or restore. Schedule downtime and arrange to pause
+   external clients and other deployment controllers. The helper only controls this Compose
+   project. Use one checkout and the same project name and data volumes throughout.
+2. Install the target deployment files. Append `:docker-compose.migrate.yml` once to the
+   existing `COMPOSE_FILE` in your root `.env`. Keep optional files and image pins aligned.
+   With the standard settings the line becomes
+
+   ```dotenv
+   COMPOSE_FILE=docker-compose.yml${APPFLOWY_BACKUP_PROFILE:+:docker-compose.backup.yml}:docker-compose.migrate.yml
+   ```
+
+3. With the current primary and GoTrue already running, check the release from the repository
+   root on a POSIX host with Python 3. The helper defaults to `plan`.
+
+   ```bash
+   docker compose config --quiet
+   docker compose pull
+   python3 scripts/upgrade.py plan
+   ```
+
+   The read-only plan reports pending steps and known precautions. Investigate any problems
+   and check the unverified requirements separately, including disk space, permissions and
+   version compatibility. A successful plan cannot predict future lock contention.
+4. Pause external traffic and any clients outside this project. During the maintenance window
+   run `python3 scripts/upgrade.py apply`. It repeats the check, records a pause marker, stops
+   Nginx and application clients, then starts the target services. GoTrue must be healthy
+   before the migration job runs. Cloud, Worker, Search, MCP and AI depend on job success.
+   Cloud verifies the schema on startup. The helper checks the schema again and probes
+   Cloud readiness before starting Nginx. Check login, a saved edit, attachments, Worker
+   jobs, Search and Backup before reopening external traffic.
+
+If the check fails before maintenance, fix the cause and repeat the check. If the helper
+reports a paused upgrade, keep external traffic blocked and inspect the project.
+
+```bash
+docker compose ps -a
+docker compose logs --tail=100 appflowy_migrate
+python3 scripts/upgrade.py plan
+```
+
+Check that no migration is still running after a timeout. Drain conflicting readers and
+writers, resolve permissions or storage failures, and investigate any history mismatch.
+Earlier migrations may have committed. An interrupted concurrent index build can leave an
+index behind. Inspect the database before retrying, especially after losing a connection.
+Never edit the migration history or force a downgrade. Once the cause is fixed run
+`python3 scripts/upgrade.py resume` from the same checkout. If it fails again, keep the
+pause in place and contact support with the release, version, phase and SQLSTATE if available.
+Redact credentials and customer data.
+
+The file `.appflowy-upgrade-paused` guards the helper across invocations. A direct
+`docker compose up` bypasses that marker and can launch another attempt. On a fresh
+installation with the overlay enabled, ordinary startup runs the one-shot job automatically.
+It cannot drain an existing deployment. The helper never restores a backup automatically.
+
 ## Backup
 
 Backup is optional. Use Docker Compose **2.30 or newer**, set this value in the root `.env`,

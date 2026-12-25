@@ -561,9 +561,38 @@ Return the proper image name
 {{- end }}
 {{- end }}
 
+{{/* Keep the job and every schema verifier on Cloud's database, including external PostgreSQL. */}}
+{{- define "appflowy.migrationDatabase" -}}
+- name: POSTGRES_USER
+  value: {{ include "appflowy.postgresql.username" . | quote }}
+- name: POSTGRES_PASSWORD
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "appflowy.postgresql.secretName" . }}
+      key: {{ include "appflowy.postgresql.secretKey" . }}
+- name: APPFLOWY_DATABASE_URL
+  value: {{ include "appflowy.postgresql.url" . | quote }}
+{{- end }}
+
+{{/* An old replica can answer /api/ready during an upgrade. Check the target release too. */}}
+{{- define "appflowy.migrationVerifier" -}}
+{{- $cloud := index .Values "appflowy-cloud" }}
+- name: verify-migrations
+  image: {{ include "appflowy.image" (dict "Values" .Values "image" $cloud.image) | quote }}
+  imagePullPolicy: {{ $cloud.image.pullPolicy }}
+  command: ["/usr/local/bin/appflowy-migrate", "verify"]
+  env:
+    {{- include "appflowy.migrationDatabase" . | nindent 4 }}
+  securityContext:
+    {{- toYaml .Values.containerSecurityContext | nindent 4 }}
+{{- end }}
+
 {{/* Wait for Cloud's startup migrations before background services start. */}}
 {{- define "appflowy.waitForCloud" -}}
 initContainers:
+  {{- if (default dict (index .Values "appflowy-cloud" "migrationJob")).enabled }}
+  {{- include "appflowy.migrationVerifier" . | nindent 2 }}
+  {{- end }}
   - name: wait-for-cloud
     image: {{ include "appflowy.image" (dict "Values" .Values "image" .Values.gotrue.image) | quote }}
     command: [sh, -ec]
