@@ -28,9 +28,14 @@ NGINX_TLS_PORT=18444
 
 Use `127.0.0.1` for this local setup. On some Docker versions, `localhost` resolves to IPv6 `::1`, where Swarm's published ingress port accepts a connection but does not forward it. Explicit IPv4 avoids this [Docker ingress issue](https://github.com/moby/moby/issues/53091).
 
-Set your own `POSTGRES_PASSWORD`, `GOTRUE_ADMIN_EMAIL`, `GOTRUE_ADMIN_PASSWORD`, `GOTRUE_JWT_SECRET`, `AWS_ACCESS_KEY`, and `AWS_SECRET`. Use a URL-safe PostgreSQL password, or URL-encode it in the database URLs. For this local run, keep the template defaults `GOTRUE_DISABLE_SIGNUP=false` and `GOTRUE_MAILER_AUTOCONFIRM=true` so you can register through the Web app without email confirmation. Change the existing AI setting in `swarm.env` to the following value.
+Set your own `POSTGRES_PASSWORD`, `GOTRUE_ADMIN_EMAIL`, `GOTRUE_ADMIN_PASSWORD`, `GOTRUE_JWT_SECRET`, `AWS_ACCESS_KEY`, and `AWS_SECRET`. Use a URL-safe PostgreSQL password, or URL-encode it in the database URLs.
+
+For this local run without SMTP, keep `GOTRUE_DISABLE_SIGNUP=false` and change the following
+settings in `swarm.env`. Setting `GOTRUE_MAILER_AUTOCONFIRM=true` skips email verification.
+For public deployments, keep the default `false` and configure `GOTRUE_SMTP_*` for email signups.
 
 ```bash
+GOTRUE_MAILER_AUTOCONFIRM=true
 AI_ENABLED=false
 ```
 

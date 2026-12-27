@@ -23,7 +23,11 @@ minimum before rendering any deployment.
 Set `APPFLOWY_OUTBOUND_OFF=true` before first boot to isolate the deployment during setup too.
 See the [network and upgrade instructions](OUTBOUND_CONNECTIONS.md#choose-the-network-before-starting).
 
-Edit `.env` to set your domain, HTTPS/WebSocket schemes, credentials, and optional email or AI settings. Replace the example passwords and JWT secret before exposing the deployment publicly. Compose [loads the root `.env` automatically](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/), and Git ignores this file.
+Edit `.env` to set your domain, HTTPS/WebSocket schemes, credentials, and optional AI settings. Replace the example passwords and JWT secret before exposing the deployment publicly. Compose [loads the root `.env` automatically](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/), and Git ignores this file.
+
+For email and password signups, configure `GOTRUE_SMTP_*` in `.env` before starting the services.
+The template sets `GOTRUE_MAILER_AUTOCONFIRM=false`, so new users must confirm their email before
+signing in. Existing installations keep the value in their own `.env`.
 
 Compose uses the public `appflowyinc/appflowy_cloud` and `appflowyinc/appflowy_worker` images. Both provide AMD64 and ARM64 builds, and Docker selects the image architecture for your host automatically.
 
