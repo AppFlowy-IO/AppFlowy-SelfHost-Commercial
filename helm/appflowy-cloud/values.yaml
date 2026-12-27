@@ -254,7 +254,9 @@ gotrue:
 
     # User registration
     disableSignup: false
-    mailerAutoconfirm: true
+    # Enable and configure SMTP below so new users can confirm their email before signing in.
+    # Setting this to true skips email verification.
+    mailerAutoconfirm: false
 
     # Rate limiting
     rateLimitEmailSent: 100
