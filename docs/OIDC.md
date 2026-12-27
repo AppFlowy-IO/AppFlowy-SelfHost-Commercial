@@ -98,8 +98,8 @@ On the AppFlowy Web sign-in page, each enabled provider appears as **Continue wi
 
 AppFlowy identifies the user by the email address that the provider returns:
 
-- With the default `GOTRUE_MAILER_AUTOCONFIRM=true`, every email the IdP asserts is treated as verified and links to any existing AppFlowy account with that email, including accounts created with a password or through [SCIM](SCIM.md). Register only IdPs that you trust to assert email addresses.
-- With `GOTRUE_MAILER_AUTOCONFIRM=false`, the IdP must return `email_verified: true`. Otherwise nothing is linked: the authentication service creates a separate unconfirmed account (without the email when that address already belongs to another account) and rejects the sign-in with `Unverified email with custom:<id> ...`. A confirmation email is sent only when the address is not already taken.
+- With the `deploy.env` default of `GOTRUE_MAILER_AUTOCONFIRM=false`, the IdP must return `email_verified: true`. Otherwise the authentication service creates a separate unconfirmed account (without the email when that address already belongs to another account) and rejects the sign-in with `Unverified email with custom:<id> ...`. A confirmation email is sent only when the address is not already taken.
+- If you set `GOTRUE_MAILER_AUTOCONFIRM=true`, every email the IdP asserts is treated as verified and links to any existing AppFlowy account with that email, including accounts created with a password or through [SCIM](SCIM.md). Register only IdPs that you trust to assert email addresses.
 - New users are created on first sign-in when sign-up is allowed (`GOTRUE_DISABLE_SIGNUP=false`, the default). There is no per-provider sign-up switch. A new user consumes a licensed seat.
 
 A rejected callback shows a **Login failed** dialog with the IdP's error description. The most common one, `Error getting user email from external provider`, means the scopes do not return an email.
