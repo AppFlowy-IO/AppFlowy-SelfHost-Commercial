@@ -43,17 +43,23 @@ override file or existing Kubernetes Secrets):
 | `global.domain` | Always | Public hostname used for ingress routing and redirect URLs. |
 | `global.jwt.secret` (or `global.jwt.existingSecret`) | Always | Shared JWT signing secret for GoTrue + AppFlowy Cloud. |
 | `gotrue.config.adminPassword` | Always | Default admin login password for the console. |
+| `gotrue.config.smtp.*` | Email and password signups with confirmation enabled | Set `enabled: true` and configure `host`, `port`, `user`, `password` and `adminEmail` so GoTrue can send confirmation links. |
 | `postgresql.auth.postgresPassword` | When `postgresql.enabled=true` | Sets the Bitnami Postgres password used by the app. |
 | `global.postgresql.host` + `global.postgresql.password` (or `existingSecret`) | When using an external Postgres | Tells AppFlowy where to connect. Also set `postgresql.enabled=false`. |
 | `minio.auth.rootPassword` | When `minio.enabled=true` | Sets MinIO credentials used by the app. |
 | `global.s3.endpoint` + `global.s3.accessKey` + `global.s3.secretKey` (or `existingSecret`) | When using external S3 | Points AppFlowy at your external object store. Also set `global.s3.useMinio=false` and `minio.enabled=false`. |
 | `ingress.tls.secretName` or `ingress.certManager.*` | When `ingress.tls.enabled=true` | TLS termination requires either a cert-manager Issuer or an existing TLS Secret. |
 
+The chart now defaults to `gotrue.config.mailerAutoconfirm: false`. New users who sign up
+with an email and password must confirm their address before signing in. Before upgrading,
+check your overrides. An explicit `true` still skips verification. For [custom OIDC providers](../../docs/OIDC.md),
+make sure the provider returns `email_verified: true` when confirmation is required.
+
 Optional but common:
 
 - `global.scheme` / `global.wsScheme`: set to `http`/`ws` if you run without TLS. If you also set `ingress.tls.enabled=false`, set `ingress.scim.enabled=false` as well, or the chart refuses to render (see [Enterprise identity routes](#enterprise-identity-routes-scim-ldap-oidc-saml)).
 - `global.s3.presignedUrlEndpoint`: set when clients must reach MinIO through an external ingress.
-- `gotrue.config.smtp.*` / `gotrue.config.oauth.*`: set only if you enable SMTP or OAuth providers.
+- `gotrue.config.oauth.*` configures OAuth providers.
 - `gotrue.config.tokenExchange.*` / `appflowy-cloud.config.tokenExchangeAudience`: set only to let a backend read and edit rows as its Entra-signed-in users (see [Delegated row access](../../docs/DELEGATED_ACCESS.md)).
 - `appflowy-ai.secrets.*`: set only if you enable AI providers.
 - `appflowy-ai.enabled=false`: runs the core services without a paid AI provider. For keyword search without semantic embedding workers, also set `appflowy-search.config.backgroundIndexerEnabled=false`.
