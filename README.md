@@ -108,8 +108,6 @@ Commercial self-hosting helps fund the continued development, maintenance, and s
 - **Job recovery** — After a lost response, callers could retrieve a slide or mind map job by request ID without starting another job.
 - **Multi-select cells** — Compatible editors could add or remove different options simultaneously without overwriting each other’s changes.
 - **Sidebar recovery** — The Worker could recover missing page moves and renames from PostgreSQL after Redis lost updates. It also repaired older row pages that blocked sidebar recovery.
-- **Workspace exports** — Download links expired after seven days. Each archive stored a database once across all its views. The 4 GiB content limit excluded uploaded files.
-- **Export limits** — Owners could have three workspace exports pending and start 20 in 24 hours. Administrators shared a limit of 10 pending and 100 in 24 hours, including workspace copies. Each user could have five PDF jobs open.
 
 #### Bug Fixes
 
