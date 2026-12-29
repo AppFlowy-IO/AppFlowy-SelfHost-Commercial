@@ -93,7 +93,50 @@ Commercial self-hosting helps fund the continued development, maintenance, and s
 
 ## Release Notes
 
-### 🚀 v0.23.4 (Latest)
+### 🚀 v0.24.0 (Latest)
+
+#### New Features
+
+- **Presentations in AI chat and MCP** — With [presentation tools](docs/docker-compose.md#presentation-tools) enabled, users could create slides from selected pages, browse earlier versions, check progress and request a PowerPoint export. Shared chats used only sources everyone could read.
+- **Conditional colors** — The database API and MCP supported rules to highlight whole rows or individual cells, such as overdue dates. Copies of database views kept their rules.
+- **PowerPoint templates and diagrams** — AI could lay out new slides on imported template backgrounds, even without placeholders. With a vision model, it could turn images of timelines and flowcharts into editable PowerPoint shapes.
+- **Mind maps from databases** — AI could group visible rows from embedded database views into branches and cite the cells behind each summary.
+
+#### Improvements
+
+- **Slide review** — Cloud could recalculate figures from source data and flag numbers it could not confirm.
+- **Job recovery** — After a lost response, callers could retrieve a slide or mind map job by request ID without starting another job.
+- **Multi-select cells** — Compatible editors could add or remove different options simultaneously without overwriting each other’s changes.
+- **Sidebar recovery** — The Worker could recover missing page moves and renames from PostgreSQL after Redis lost updates. It also repaired older row pages that blocked sidebar recovery.
+- **Workspace exports** — Download links expired after seven days. Each archive stored a database once across all its views. The 4 GiB content limit excluded uploaded files.
+- **Export limits** — Owners could have three workspace exports pending and start 20 in 24 hours. Administrators shared a limit of 10 pending and 100 in 24 hours, including workspace copies. Each user could have five PDF jobs open.
+
+#### Bug Fixes
+
+- Fixed copied dashboards whose filters changed the original. Page copies kept linked views of editable databases and preserved how records opened.
+- Preserved direct access to pages in private and custom spaces when guests became members.
+- Fixed missing keyword results for new and restored rows. AI search indexed copied and imported pages without waiting for another edit.
+- Fixed missing databases with Person properties in redacted exports. PostgreSQL restores respected the recovery timeline selected by pgBackRest.
+- Prevented temporary storage failures from discarding pending edits.
+- Preserved deeply nested Markdown as a code block when imports exceeded the nesting limit.
+
+#### Security
+
+- **Administrator MFA** — Cloud checked both the token and the active session for proof of multi-factor authentication on enrolled accounts. Other administrators kept their existing sign-in flow.
+- **Presentation deletion** — Members could delete an entire deck only if they had created every version. Workspace owners retained permission to delete shared decks.
+
+#### ⚠️ Action Required
+
+- **Database compatibility** — Upgrade Cloud, Worker and [Backup](docs/BACKUP.md#choose-the-backup-image) before using color rules. Older services can lose rules in copies or omit affected databases from redacted exports. Upgrade all writers before relying on concurrent multi-select edits.
+- **AI services** — Upgrade AI before Cloud for server-side code and equation prompts. Upgrade all Cloud replicas before enabling MCP presentation tools or using new templates. For [saved chats](docs/docker-compose.md#shared-spaces-in-saved-chats), use a model that supports tools and set the same `APPFLOWY_AI_MCP_CLIENT_SECRET` on AI and MCP.
+- **Template privacy** — Template analysis and slide generation can send sample slide images, including visible text, to the configured vision model. Remove sensitive examples before uploading a template.
+- **Administrator access** — Upgrade Admin, GoTrue and Cloud together. Verify that GoTrue returns enrolled factors and Cloud can read `auth.sessions.aal`. Check sign-in and token refresh for enrolled administrators and integrations that use their sessions.
+- **Custom integrations** — Use V1 for full `EncodedCollab` uploads. Batch uploads skip invalid entries. The workspace Folder update endpoint still accepts V2. For new layouts on imported templates, pass `?compositeSlides=true` when assessing and generating slides.
+- **Rollback** — Keep an upgraded Worker running until pending page tree repairs and search indexing jobs finish. Older Workers cannot process the new requests.
+
+**Baseline:** [`0f9bf954148d227dae1948ae2c98f3516a91650f`](https://github.com/AppFlowy-IO/AppFlowy-Cloud-Preminum/commit/0f9bf954148d227dae1948ae2c98f3516a91650f)
+
+### 🚀 v0.23.4
 
 #### New Features
 
