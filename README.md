@@ -126,10 +126,7 @@ Commercial self-hosting helps fund the continued development, maintenance, and s
 #### ⚠️ Action Required
 
 - **Database compatibility** — Upgrade Cloud, Worker and [Backup](docs/BACKUP.md#choose-the-backup-image) before using color rules. Older services can lose rules in copies or omit affected databases from redacted exports. Upgrade all writers before relying on concurrent multi-select edits.
-- **AI services** — Upgrade AI before Cloud for server-side code and equation prompts. Upgrade all Cloud replicas before enabling MCP presentation tools or using new templates. For [saved chats](docs/docker-compose.md#shared-spaces-in-saved-chats), use a model that supports tools and set the same `APPFLOWY_AI_MCP_CLIENT_SECRET` on AI and MCP.
-- **Template privacy** — Template analysis and slide generation can send sample slide images, including visible text, to the configured vision model. Remove sensitive examples before uploading a template.
 - **Administrator access** — Upgrade Admin, GoTrue and Cloud together. Verify that GoTrue returns enrolled factors and Cloud can read `auth.sessions.aal`. Check sign-in and token refresh for enrolled administrators and integrations that use their sessions.
-- **Custom integrations** — Use V1 for full `EncodedCollab` uploads. Batch uploads skip invalid entries. The workspace Folder update endpoint still accepts V2. For new layouts on imported templates, pass `?compositeSlides=true` when assessing and generating slides.
 - **Rollback** — Keep an upgraded Worker running until pending page tree repairs and search indexing jobs finish. Older Workers cannot process the new requests.
 
 **Baseline:** [`0f9bf954148d227dae1948ae2c98f3516a91650f`](https://github.com/AppFlowy-IO/AppFlowy-Cloud-Preminum/commit/0f9bf954148d227dae1948ae2c98f3516a91650f)
