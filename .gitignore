@@ -20,3 +20,7 @@ flake.lock
 
 # Local Python deployment checks.
 **/__pycache__/
+
+# Local upgrade coordination
+/.appflowy-upgrade.lock
+/.appflowy-upgrade-paused
